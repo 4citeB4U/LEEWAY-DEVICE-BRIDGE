@@ -139,7 +139,20 @@ function createRelayServer({
     if (room.phone === connection) room.phone = null;
     if (room.client === connection) room.client = null;
     for (const [id, pending] of room.pending) {
-      if (pending.connection === connection) room.pending.delete(id);
+      if (pending.connection === connection ||
+          pending.targetConnection === connection) {
+        room.pending.delete(id);
+
+        // Preserve volatile duplicate detection when an
+        // in-flight operation loses its originating session.
+        room.completed.add(id);
+
+        if (room.completed.size > 256) {
+          room.completed.delete(
+            room.completed.values().next().value
+          );
+        }
+      }
     }
     if (!roomHasSocket(room)) rooms.delete(connection.deviceId);
   }
@@ -213,7 +226,11 @@ function createRelayServer({
       }
     }
 
-    room.pending.set(id, { connection, capability });
+    room.pending.set(id, {
+      connection,
+      capability,
+      targetConnection: room.phone
+    });
     room.phone.ws.send(JSON.stringify({
       type: 'command',
       id,
@@ -230,7 +247,9 @@ function createRelayServer({
       return protocolError(connection.ws, 'RESULT_INVALID');
     }
     const pending = room.pending.get(id);
-    if (!pending || pending.capability !== capability) {
+    if (!pending ||
+        pending.capability !== capability ||
+        pending.targetConnection !== connection) {
       return protocolError(connection.ws, 'UNKNOWN_COMMAND_ID');
     }
     room.pending.delete(id);

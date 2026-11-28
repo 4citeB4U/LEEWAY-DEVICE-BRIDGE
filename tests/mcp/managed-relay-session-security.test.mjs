@@ -252,3 +252,197 @@ async t => {
     'PENDING_COMMAND_LIMIT'
   );
 });
+
+test('revoked recipient cannot receive an in-flight result',
+async t => {
+  let revokedRole = null;
+
+  const registry = new Map([
+    [deviceId, { platform: 'android' }]
+  ]);
+
+  const { server, relay } =
+    createManagedRelayComposition({
+      env: {},
+      deviceRegistry: registry,
+      verifyTransportCredential(candidate) {
+        return candidate.token === token &&
+          candidate.role !== revokedRole;
+      },
+      authorizeCommand: () => true
+    });
+
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  t.after(async () => {
+    for (const ws of relay.wss.clients) {
+      ws.terminate();
+    }
+    relay.wss.close();
+    await new Promise(resolve =>
+      server.close(resolve)
+    );
+  });
+
+  async function connect(role) {
+    const ws = new WebSocket(
+      `ws://127.0.0.1:${server.address().port}/api/device-relay`
+    );
+
+    await once(ws, 'open');
+
+    const result = await sendAndReceive(ws, {
+      type: 'hello',
+      role,
+      deviceId,
+      token
+    });
+
+    assert.equal(result.type, 'hello-ack');
+
+    return ws;
+  }
+
+  const phone = await connect('phone');
+  const client = await connect('client');
+
+  const incoming = once(phone, 'message');
+
+  client.send(JSON.stringify(
+    command('recipient-revocation-fixture')
+  ));
+
+  await incoming;
+
+  revokedRole = 'client';
+
+  const response = once(client, 'message');
+
+  phone.send(JSON.stringify({
+    type: 'result',
+    id: 'recipient-revocation-fixture',
+    capability: 'device.info',
+    ok: true,
+    result: { fixture: true }
+  }));
+
+  const [raw] = await response;
+  const result = JSON.parse(raw.toString());
+
+  assert.equal(
+    result.error,
+    'SESSION_ADMISSION_REVOKED'
+  );
+
+  assert.notEqual(result.type, 'result');
+});
+
+
+test('replacement phone cannot complete prior session command',
+async t => {
+
+  const context = await setup(t, () => true);
+
+  const originalPhone = await context.connect('phone');
+  const client = await context.connect('client');
+
+  const incoming = once(originalPhone, 'message');
+
+  client.send(JSON.stringify(
+    command('replacement-session-fixture')
+  ));
+
+  await incoming;
+
+  const oldClosed = once(originalPhone, 'close');
+
+  const replacementPhone =
+    await context.connect('phone');
+
+  await oldClosed;
+
+  const result = await sendAndReceive(
+    replacementPhone,
+    {
+      type: 'result',
+      id: 'replacement-session-fixture',
+      capability: 'device.info',
+      ok: true,
+      result: { fixture: true }
+    }
+  );
+
+  assert.equal(
+    result.error,
+    'UNKNOWN_COMMAND_ID'
+  );
+});
+
+
+test('disconnected target removes pending command',
+async t => {
+
+  const context = await setup(t, () => true);
+
+  const phone = await context.connect('phone');
+  const client = await context.connect('client');
+
+  const received = once(phone, 'message');
+
+  client.send(JSON.stringify(
+    command('disconnect-fixture')
+  ));
+
+  await received;
+
+  const room = context.relay.rooms.get(deviceId);
+
+  assert.equal(room.pending.size, 1);
+
+  const serverSocket = room.phone.ws;
+  const serverClosed = once(serverSocket, 'close');
+  const clientClosed = once(phone, 'close');
+
+  phone.close();
+
+  await Promise.all([
+    serverClosed,
+    clientClosed
+  ]);
+
+  assert.equal(room.pending.size, 0);
+  assert.equal(
+    room.completed.has('disconnect-fixture'),
+    true
+  );
+});
+
+
+test('replaced client connection is closed',
+async t => {
+
+  const context = await setup(t, () => true);
+
+  await context.connect('phone');
+
+  const oldClient = await context.connect('client');
+  const closed = once(oldClient, 'close');
+
+  const newClient = await context.connect('client');
+
+  const [code, reason] = await closed;
+
+  assert.equal(code, 4001);
+
+  assert.equal(
+    reason.toString(),
+    'REPLACED_BY_RECONNECT'
+  );
+
+  const pong = await sendAndReceive(
+    newClient, { type: 'ping' }
+  );
+
+  assert.equal(pong.type, 'pong');
+});
