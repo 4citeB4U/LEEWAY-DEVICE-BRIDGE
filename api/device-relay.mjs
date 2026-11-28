@@ -88,7 +88,8 @@ function createRelayServer({
   rooms = new Map(),
   httpServer = null,
   verifyEnrollment = null,
-  authorizeCommand = null
+  authorizeCommand = null,
+  replayGuard = null
 } = {}) {
   // LEEWAY: Managed transport cannot establish its own
   // device enrollment authority.
@@ -170,6 +171,7 @@ function createRelayServer({
   }
 
   function routeCommand(connection, message, room) {
+    let commandAdmission = null;
     if (connection.role !== 'client' && connection.role !== 'workstation') {
       return protocolError(connection.ws, 'ROLE_CANNOT_COMMAND');
     }
@@ -204,7 +206,7 @@ function createRelayServer({
       let authorized = false;
 
       try {
-        authorized =
+        commandAdmission =
           typeof authorizeCommand === 'function' &&
           authorizeCommand({
             deviceId: connection.deviceId,
@@ -213,7 +215,13 @@ function createRelayServer({
             commandId: id,
             capability,
             arguments: structuredClone(message.arguments)
-          }) === true;
+          });
+
+        authorized =
+          commandAdmission !== null &&
+          typeof commandAdmission === 'object' &&
+          commandAdmission.authorized === true;
+
       } catch {
         authorized = false;
       }
@@ -222,6 +230,55 @@ function createRelayServer({
         return protocolError(
           connection.ws,
           'TRUSTED_COMMAND_ADMISSION_REQUIRED'
+        );
+      }
+    }
+
+    if (httpServer !== null) {
+      if (!replayGuard ||
+          typeof replayGuard.consume !== 'function') {
+        return protocolError(
+          connection.ws,
+          'TRUSTED_REPLAY_GUARD_REQUIRED'
+        );
+      }
+
+      const expiresAt = commandAdmission.expiresAt;
+      const now = Date.now();
+
+      if (!Number.isSafeInteger(expiresAt) ||
+          expiresAt <= now ||
+          expiresAt > now + 60_000) {
+        return protocolError(
+          connection.ws,
+          'COMMAND_ADMISSION_EXPIRY_INVALID'
+        );
+      }
+
+      const replayKey =
+        'leeway-relay-command-v1:' +
+        createHash('sha256')
+          .update(JSON.stringify([
+            connection.deviceId,
+            id
+          ]))
+          .digest('hex');
+
+      let consumed = false;
+
+      try {
+        consumed = replayGuard.consume(
+          replayKey,
+          expiresAt
+        ) === true;
+      } catch {
+        consumed = false;
+      }
+
+      if (!consumed) {
+        return protocolError(
+          connection.ws,
+          'COMMAND_REPLAY_OR_GUARD_DENIAL'
         );
       }
     }

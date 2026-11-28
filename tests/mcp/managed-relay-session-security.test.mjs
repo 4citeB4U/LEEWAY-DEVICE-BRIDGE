@@ -17,7 +17,38 @@ import {
 const deviceId = 'android-security-fixture';
 const token = 'isolated-fixture-credential';
 
-async function setup(t, authorizeCommand) {
+function fixtureReplayGuard() {
+  const consumed = new Set();
+
+  return {
+    consume(key, expiresAt) {
+      if (!Number.isSafeInteger(expiresAt) ||
+          expiresAt <= Date.now() ||
+          consumed.has(key)) {
+        return false;
+      }
+
+      consumed.add(key);
+      return true;
+    }
+  };
+}
+
+function fixtureAdmission(value) {
+  if (value !== true) return value;
+
+  return {
+    authorized: true,
+    expiresAt: Date.now() + 30_000
+  };
+}
+
+async function setup(
+  t,
+  authorizeCommand,
+  replayGuard = fixtureReplayGuard(),
+  normalizeAdmission = true
+) {
   const deviceRegistry = new Map([
     [deviceId, { platform: 'android' }]
   ]);
@@ -29,7 +60,16 @@ async function setup(t, authorizeCommand) {
       verifyTransportCredential(candidate) {
         return candidate.token === token;
       },
-      authorizeCommand
+      authorizeCommand:
+        typeof authorizeCommand === 'function'
+          ? candidate => {
+              const decision = authorizeCommand(candidate);
+              return normalizeAdmission
+                ? fixtureAdmission(decision)
+                : decision;
+            }
+          : undefined,
+      replayGuard
     });
 
   server.listen(0, '127.0.0.1');
@@ -269,7 +309,8 @@ async t => {
         return candidate.token === token &&
           candidate.role !== revokedRole;
       },
-      authorizeCommand: () => true
+      authorizeCommand: () => fixtureAdmission(true),
+      replayGuard: fixtureReplayGuard()
     });
 
   server.listen(0, '127.0.0.1');
@@ -445,4 +486,114 @@ async t => {
   );
 
   assert.equal(pong.type, 'pong');
+});
+
+
+async function expectReplayDenial(
+  t, provider, guard, expected, normalize = true
+) {
+  const context = await setup(
+    t, provider, guard, normalize
+  );
+
+  await context.connect('phone');
+  const client = await context.connect('client');
+
+  const result = await sendAndReceive(
+    client, command('replay-denial-fixture')
+  );
+
+  assert.equal(result.error, expected);
+}
+
+test('managed dispatch requires trusted replay guard', async t => {
+  await expectReplayDenial(
+    t, () => true, null,
+    'TRUSTED_REPLAY_GUARD_REQUIRED'
+  );
+});
+
+test('expired admission is rejected', async t => {
+  await expectReplayDenial(
+    t,
+    () => ({
+      authorized: true,
+      expiresAt: Date.now() - 1000
+    }),
+    fixtureReplayGuard(),
+    'COMMAND_ADMISSION_EXPIRY_INVALID'
+  );
+});
+
+test('excessive admission lifetime is rejected', async t => {
+  await expectReplayDenial(
+    t,
+    () => ({
+      authorized: true,
+      expiresAt: Date.now() + 120_000
+    }),
+    fixtureReplayGuard(),
+    'COMMAND_ADMISSION_EXPIRY_INVALID'
+  );
+});
+
+test('bare boolean cannot authorize managed dispatch', async t => {
+  await expectReplayDenial(
+    t,
+    () => true,
+    fixtureReplayGuard(),
+    'TRUSTED_COMMAND_ADMISSION_REQUIRED',
+    false
+  );
+});
+
+test('shared guard rejects command across gateways', async t => {
+  const guard = fixtureReplayGuard();
+
+  const first = await setup(t, () => true, guard);
+
+  const phone = await first.connect('phone');
+  const client = await first.connect('client');
+
+  const received = once(phone, 'message');
+
+  client.send(JSON.stringify(
+    command('cross-gateway-replay-fixture')
+  ));
+
+  const [raw] = await received;
+
+  assert.equal(
+    JSON.parse(raw.toString()).id,
+    'cross-gateway-replay-fixture'
+  );
+
+  const second = await setup(t, () => true, guard);
+
+  await second.connect('phone');
+
+  const secondClient = await second.connect('client');
+
+  const result = await sendAndReceive(
+    secondClient,
+    command('cross-gateway-replay-fixture')
+  );
+
+  assert.equal(
+    result.error,
+    'COMMAND_REPLAY_OR_GUARD_DENIAL'
+  );
+});
+
+test('replay provider exception denies dispatch', async t => {
+  await expectReplayDenial(
+    t,
+    () => true,
+    {
+      consume() {
+        throw new Error('FIXTURE_GUARD_FAILURE');
+      }
+    },
+    'COMMAND_REPLAY_OR_GUARD_DENIAL'
+  );
 });

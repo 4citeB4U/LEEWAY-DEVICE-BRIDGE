@@ -151,6 +151,8 @@ export async function startPublicMcpIngress({
         trustedRelayProviders.verifyTransportCredential,
       authorizeCommand:
         trustedRelayProviders.authorizeCommand,
+      replayGuard:
+        trustedRelayProviders.replayGuard,
       env
     });
 

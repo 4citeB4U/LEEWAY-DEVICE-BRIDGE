@@ -24,6 +24,7 @@ export function createManagedRelayComposition({
   deviceRegistry,
   verifyTransportCredential,
   authorizeCommand = null,
+  replayGuard = null,
   env = process.env,
   fetchImpl = globalThis.fetch
 } = {}) {
@@ -41,6 +42,7 @@ export function createManagedRelayComposition({
     attachQualifiedRelay(httpServer) {
       relay = createDeviceRelayServer({
         httpServer,
+        replayGuard,
         authorizeCommand,
         verifyEnrollment
       });
