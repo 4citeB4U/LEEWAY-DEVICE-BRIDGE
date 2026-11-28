@@ -61,7 +61,11 @@ function configuredUpstream(env) {
  * local device Bridge, signs tokens, or writes Continuum files.
  * The selected managed host terminates external HTTPS and forwards HTTP to this PORT.
  */
-export function createPublicMcpHttpServer({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
+export function createPublicMcpHttpServer({
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  attachQualifiedRelay = null
+} = {}) {
   // Never forward tokens into our own public resource, even if misconfigured.
   const guardedFetch = (target, options) => {
     if (!configuredUpstream(env)) throw new Error('PUBLIC_MCP_UPSTREAM_UNQUALIFIED');
@@ -114,6 +118,15 @@ export function createPublicMcpHttpServer({ env = process.env, fetchImpl = globa
   server.requestTimeout = 35_000;
   server.headersTimeout = 15_000;
   server.keepAliveTimeout = 5_000;
+
+  // LEEWAY: Composition is explicit. No automatic public
+  // relay admission or additional listening service.
+  if (attachQualifiedRelay !== null) {
+    if (typeof attachQualifiedRelay !== 'function') {
+      throw new Error('RELAY_COMPOSITION_INVALID');
+    }
+    attachQualifiedRelay(server);
+  }
   return server;
 }
 

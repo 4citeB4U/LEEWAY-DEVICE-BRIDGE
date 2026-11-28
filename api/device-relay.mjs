@@ -83,8 +83,8 @@ function closeReplaced(connection) {
   }
 }
 
-function createRelayServer({ rooms = new Map() } = {}) {
-  const server = createServer((req, res) => {
+function createRelayServer({ rooms = new Map(), httpServer = null } = {}) {
+  const server = httpServer ?? createServer((req, res) => {
     if (req.method === 'GET' && (req.url === '/api/device-relay' || req.url === '/api/device-relay/')) {
       return json(res, 200, {
         ok: true,
@@ -101,7 +101,25 @@ function createRelayServer({ rooms = new Map() } = {}) {
     return json(res, 404, { ok: false, error: 'NOT_FOUND' });
   });
 
-  const wss = new WebSocketServer({ server, maxPayload: MAX_PAYLOAD_BYTES });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: MAX_PAYLOAD_BYTES
+  });
+
+  // LEEWAY: Accept upgrades only on the canonical relay route.
+  server.on('upgrade', (req, socket, head) => {
+    if (req.url !== '/api/device-relay') {
+      socket.write(
+        'HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'
+      );
+      socket.destroy();
+      return;
+    }
+
+    wss.handleUpgrade(req, socket, head, ws => {
+      wss.emit('connection', ws, req);
+    });
+  });
 
   function removeConnection(connection) {
     const room = rooms.get(connection.deviceId);
