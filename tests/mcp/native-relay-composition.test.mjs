@@ -24,7 +24,15 @@ test('relay and MCP health share one HTTP listener', async t => {
   const server = createPublicMcpHttpServer({
     env: {},
     attachQualifiedRelay(httpServer) {
-      relay = createDeviceRelayServer({ httpServer });
+      relay = createDeviceRelayServer({
+        httpServer,
+        verifyEnrollment(candidate) {
+          // Synthetic test fixture only.
+          return candidate.role === 'phone'
+            && candidate.deviceId === 'qualification-fixture'
+            && candidate.token === 'isolated-test-fixture-token';
+        }
+      });
     }
   });
 
@@ -87,4 +95,61 @@ test('default gateway has no relay upgrade admission', () => {
   const server = createPublicMcpHttpServer({ env: {} });
 
   assert.equal(server.listenerCount('upgrade'), 0);
+});
+test('managed relay requires an injected enrollment verifier', () => {
+  const server = createPublicMcpHttpServer({ env: {} });
+
+  assert.throws(
+    () => createDeviceRelayServer({ httpServer: server }),
+    /TRUSTED_RELAY_ADMISSION_REQUIRED/
+  );
+});
+
+test('managed relay rejects unenrolled device before room creation', async t => {
+  let relay;
+
+  const server = createPublicMcpHttpServer({
+    env: {},
+    attachQualifiedRelay(httpServer) {
+      relay = createDeviceRelayServer({
+        httpServer,
+        verifyEnrollment: () => false
+      });
+    }
+  });
+
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+
+  t.after(async () => {
+    for (const ws of relay.wss.clients) ws.terminate();
+    relay.wss.close();
+    await new Promise(resolve => server.close(resolve));
+  });
+
+  const ws = new WebSocket(
+    `ws://127.0.0.1:${server.address().port}/api/device-relay`
+  );
+
+  await once(ws, 'open');
+
+  const reply = once(ws, 'message');
+  const closed = once(ws, 'close');
+
+  ws.send(JSON.stringify({
+    type: 'hello',
+    role: 'phone',
+    deviceId: 'unenrolled-test-fixture',
+    token: 'untrusted-fixture-token'
+  }));
+
+  const [raw] = await reply;
+  const result = JSON.parse(raw.toString());
+
+  assert.equal(result.type, 'error');
+  assert.equal(result.error, 'TRUSTED_ENROLLMENT_REQUIRED');
+
+  await closed;
+
+  assert.equal(relay.rooms.size, 0);
 });

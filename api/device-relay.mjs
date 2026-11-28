@@ -83,7 +83,17 @@ function closeReplaced(connection) {
   }
 }
 
-function createRelayServer({ rooms = new Map(), httpServer = null } = {}) {
+function createRelayServer({
+  rooms = new Map(),
+  httpServer = null,
+  verifyEnrollment = null
+} = {}) {
+  // LEEWAY: Managed transport cannot establish its own
+  // device enrollment authority.
+  if (httpServer !== null &&
+      typeof verifyEnrollment !== 'function') {
+    throw new Error('TRUSTED_RELAY_ADMISSION_REQUIRED');
+  }
   const server = httpServer ?? createServer((req, res) => {
     if (req.method === 'GET' && (req.url === '/api/device-relay' || req.url === '/api/device-relay/')) {
       return json(res, 200, {
@@ -203,6 +213,24 @@ function createRelayServer({ rooms = new Map(), httpServer = null } = {}) {
         const token = text(message.token, MAX_TOKEN_LENGTH);
         if (!['phone', 'client', 'workstation'].includes(role) || !deviceId || !token) {
           return protocolError(ws, 'HELLO_INVALID');
+        }
+
+        if (httpServer !== null) {
+          let admitted = false;
+
+          try {
+            admitted = verifyEnrollment(
+              Object.freeze({ role, deviceId, token })
+            ) === true;
+          } catch {
+            admitted = false;
+          }
+
+          if (!admitted) {
+            return protocolError(
+              ws, 'TRUSTED_ENROLLMENT_REQUIRED'
+            );
+          }
         }
 
         let room = rooms.get(deviceId);
