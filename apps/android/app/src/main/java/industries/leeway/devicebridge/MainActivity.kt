@@ -625,6 +625,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+
+        // LEEWAY: Restore only the existing owner-enabled relay.
+        // Never override an explicitly disabled relay.
+        if (RemoteRelayState.enabled(this)) {
+            RemoteRelayService.start(this)
+        }
         if (::output.isInitialized) {
             GitHubUpdateChecker.consumePending(this)?.let { showUpdatePrompt(it) }
         }
