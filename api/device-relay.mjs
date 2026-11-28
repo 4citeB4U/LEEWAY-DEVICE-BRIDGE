@@ -12,6 +12,7 @@ import { createHash, timingSafeEqual, randomUUID } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 
 const MAX_PAYLOAD_BYTES = 64 * 1024;
+const MAX_PENDING_COMMANDS = 64;
 const HELLO_TIMEOUT_MS = 10_000;
 const MAX_ID_LENGTH = 128;
 const MAX_CAPABILITY_LENGTH = 128;
@@ -86,7 +87,8 @@ function closeReplaced(connection) {
 function createRelayServer({
   rooms = new Map(),
   httpServer = null,
-  verifyEnrollment = null
+  verifyEnrollment = null,
+  authorizeCommand = null
 } = {}) {
   // LEEWAY: Managed transport cannot establish its own
   // device enrollment authority.
@@ -142,6 +144,18 @@ function createRelayServer({
     if (!roomHasSocket(room)) rooms.delete(connection.deviceId);
   }
 
+  function sessionAdmitted(connection) {
+    if (httpServer === null) return true;
+
+    try {
+      return verifyEnrollment(
+        connection.admissionCandidate
+      ) === true;
+    } catch {
+      return false;
+    }
+  }
+
   function routeCommand(connection, message, room) {
     if (connection.role !== 'client' && connection.role !== 'workstation') {
       return protocolError(connection.ws, 'ROLE_CANNOT_COMMAND');
@@ -157,6 +171,48 @@ function createRelayServer({
     if (!room.phone || room.phone.ws.readyState !== WebSocket.OPEN) {
       return protocolError(connection.ws, 'PHONE_NOT_CONNECTED');
     }
+    if (room.pending.size >= MAX_PENDING_COMMANDS) {
+      return protocolError(
+        connection.ws, 'PENDING_COMMAND_LIMIT'
+      );
+    }
+
+    if (!sessionAdmitted(room.phone)) {
+      protocolError(
+        room.phone.ws, 'SESSION_ADMISSION_REVOKED'
+      );
+
+      return protocolError(
+        connection.ws, 'TARGET_ADMISSION_REVOKED'
+      );
+    }
+
+    if (httpServer !== null) {
+      let authorized = false;
+
+      try {
+        authorized =
+          typeof authorizeCommand === 'function' &&
+          authorizeCommand({
+            deviceId: connection.deviceId,
+            role: connection.role,
+            sessionId: connection.id,
+            commandId: id,
+            capability,
+            arguments: structuredClone(message.arguments)
+          }) === true;
+      } catch {
+        authorized = false;
+      }
+
+      if (!authorized) {
+        return protocolError(
+          connection.ws,
+          'TRUSTED_COMMAND_ADMISSION_REQUIRED'
+        );
+      }
+    }
+
     room.pending.set(id, { connection, capability });
     room.phone.ws.send(JSON.stringify({
       type: 'command',
@@ -181,6 +237,14 @@ function createRelayServer({
     room.completed.add(id);
     if (room.completed.size > 256) room.completed.delete(room.completed.values().next().value);
     if (pending.connection.ws.readyState !== WebSocket.OPEN) return;
+
+    if (room.client !== pending.connection ||
+        !sessionAdmitted(pending.connection)) {
+      return protocolError(
+        pending.connection.ws,
+        'SESSION_ADMISSION_REVOKED'
+      );
+    }
     pending.connection.ws.send(JSON.stringify({
       type: 'result',
       id,
@@ -266,12 +330,32 @@ function createRelayServer({
           room.client = connection;
         }
         clearTimeout(helloTimer);
+        connection.admissionCandidate =
+          httpServer !== null
+            ? Object.freeze({ role, deviceId, token })
+            : null;
+
         helloAck(ws, role, room);
         return;
       }
 
       const room = rooms.get(connection.deviceId);
       if (!room) return protocolError(ws, 'ROOM_NOT_FOUND');
+
+      const currentConnection =
+        connection.role === 'phone'
+          ? room.phone
+          : room.client;
+
+      if (currentConnection !== connection) {
+        return protocolError(ws, 'SESSION_REPLACED');
+      }
+
+      if (!sessionAdmitted(connection)) {
+        return protocolError(
+          ws, 'SESSION_ADMISSION_REVOKED'
+        );
+      }
       if (message.type === 'command') return routeCommand(connection, message, room);
       if (message.type === 'result') return routeResult(connection, message, room);
       if (message.type === 'ping') {

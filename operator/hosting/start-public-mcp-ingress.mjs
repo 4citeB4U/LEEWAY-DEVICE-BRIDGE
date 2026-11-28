@@ -149,6 +149,8 @@ export async function startPublicMcpIngress({
       deviceRegistry: trustedRelayProviders.deviceRegistry,
       verifyTransportCredential:
         trustedRelayProviders.verifyTransportCredential,
+      authorizeCommand:
+        trustedRelayProviders.authorizeCommand,
       env
     });
 
