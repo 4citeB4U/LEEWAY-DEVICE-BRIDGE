@@ -130,9 +130,32 @@ export function createPublicMcpHttpServer({
   return server;
 }
 
-export async function startPublicMcpIngress({ env = process.env, log = console.error } = {}) {
+export async function startPublicMcpIngress({
+  env = process.env,
+  log = console.error,
+  trustedRelayProviders = null
+} = {}) {
   const port = resolvePublicMcpListenPort(env);
-  const server = createPublicMcpHttpServer({ env });
+  let server;
+
+  // LEEWAY: Providers originate exclusively from trusted
+  // host code, never environment JSON or device requests.
+  if (trustedRelayProviders !== null) {
+    const { createManagedRelayComposition } = await import(
+      './managed-relay-composition.mjs'
+    );
+
+    const composition = createManagedRelayComposition({
+      deviceRegistry: trustedRelayProviders.deviceRegistry,
+      verifyTransportCredential:
+        trustedRelayProviders.verifyTransportCredential,
+      env
+    });
+
+    server = composition.server;
+  } else {
+    server = createPublicMcpHttpServer({ env });
+  }
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, '0.0.0.0', resolve);
