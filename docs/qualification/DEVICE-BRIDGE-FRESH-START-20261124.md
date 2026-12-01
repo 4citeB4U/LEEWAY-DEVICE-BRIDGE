@@ -1,15 +1,15 @@
 # Device Bridge fresh-start recovery checkpoint — 2026-11-24
 
-LEEWAY HEADER — DO NOT REMOVE  
-REGION: LEEWAY.DEVICE.BRIDGE.QUALIFICATION  
-TAG: LEEWAY.DEVICE_BRIDGE.FRESH_START.20261124  
-WHO: Creator/Human Authority and Codex repair control plane  
-WHAT: Standalone managed-registry seam and Creator-logo integration checkpoint  
+LEEWAY HEADER — DO NOT REMOVE\
+REGION: LEEWAY.DEVICE.BRIDGE.QUALIFICATION\
+TAG: LEEWAY.DEVICE_BRIDGE.FRESH_START.20261124\
+WHO: Creator/Human Authority and Codex repair control plane\
+WHAT: Standalone managed-registry seam and Creator-logo integration checkpoint\
 WHEN: 2026-11-24T23:21:21.0395185-06:00 America/Chicago
-WHERE: `4citeB4U/LEEWAY-DEVICE-BRIDGE` clean repair worktree  
-WHY: Restore a standalone online Bridge before creating a fresh plugin or enrolling devices  
-HOW: Source-first recovery, fail-closed registry injection, tests, branding provenance, and scoped cloud handoff  
-AUTHORITY: Engineering evidence only; not independent Veritas or a production receipt  
+WHERE: `4citeB4U/LEEWAY-DEVICE-BRIDGE` clean repair worktree\
+WHY: Restore a standalone online Bridge before creating a fresh plugin or enrolling devices\
+HOW: Source-first recovery, fail-closed registry injection, tests, branding provenance, and scoped cloud handoff\
+AUTHORITY: Engineering evidence only; not independent Veritas or a production receipt\
 LICENSE: MIT
 
 ## Identity and continuity

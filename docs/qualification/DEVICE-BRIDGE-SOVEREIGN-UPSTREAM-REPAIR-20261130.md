@@ -136,4 +136,3 @@ Observed during the genuine upstream outage:
 The Windows ingress scheduled task was then restarted. Loopback and Funnel `/readyz` returned HTTP 200, the task state returned to `Running`, and a real `device_health` call again reported `pc-primary` as `ONLINE` with relay `ACTIVE` and receipt `rcpt-1796104514804`.
 
 This verifies the intended dependency direction at the tested boundary: the managed Bridge control plane remains online without Windows; Windows reconnects as an optional execution adapter. It does not constitute Formula execution or independent Veritas acceptance.
-
