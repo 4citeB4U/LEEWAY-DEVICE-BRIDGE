@@ -67,3 +67,29 @@ The public Northflank connector was healthy only as a discovery shell. Its manag
 
 The server and device path is repaired and live. The remaining acceptance evidence belongs to an enrolled external client's private OAuth session. This Codex session did not possess or extract that bearer token and therefore did not manufacture a public authenticated call. Failure at that final client test should now be diagnosed as client enrollment, consent, token audience, or scope state—not as an empty registry or dead device route.
 
+## 2026-11-30T23:45:04-06:00 durable OAuth continuation
+
+Creator-supplied Zitadel screenshots resolved the remaining client-lifetime question without further discovery:
+
+- The VS Code / Copilot application is an active PKCE authorization-code client with the registered loopback redirect `http://127.0.0.1:33418/`; its **Refresh Token** grant is visibly disabled.
+- The Gemini Device Bridge application is an active PKCE authorization-code client with its local and Google MCP redirects; its **Refresh Token** grant is visibly disabled.
+- The ChatGPT application is active, produces JWT access tokens with project roles, and has the registered ChatGPT connector redirects.
+- The LeeWay MCP project returns user roles, restricts authentication to authorized users/organizations, and assigns the owner `device.discovery.read` plus `device.bridge.execute` among its governed roles.
+
+The permanent repair mechanism is refresh-token rotation, not a non-expiring bearer token. `scripts/Invoke-LeeWayDeviceBridge.ps1` now:
+
+1. uses the already registered VS Code PKCE client and loopback callback;
+2. requests `offline_access`, the LeeWay project audience, and project roles;
+3. encrypts the refresh credential with Windows DPAPI for the current owner account;
+4. rotates and replaces the refresh credential on renewal;
+5. discovers the managed MCP resource and issuer rather than trusting the stale retired Render environment value; and
+6. executes a bounded `device_health` probe without printing bearer or refresh credentials.
+
+Source qualification completed:
+
+- PowerShell parser: `PASS`.
+- Live `-ValidateOnly`: `CONFIGURATION_VALID` for Northflank endpoint, sovereign Funnel resource, Zitadel issuer, PKCE client, and exact loopback redirect.
+- `git diff --check`: exit `0`.
+
+The remote client setting still requires enabling **Refresh Token** for the registered applications and reconnecting each external client once. That cloud identity-policy mutation was not performed without the required action-time confirmation. Until then, the script fails closed with `OAUTH_REFRESH_TOKEN_NOT_ISSUED_ENABLE_REFRESH_TOKEN_IN_ZITADEL_AND_RECONNECT` instead of pretending that a short access token is permanent.
+
