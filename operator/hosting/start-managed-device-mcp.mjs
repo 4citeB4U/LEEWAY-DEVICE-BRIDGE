@@ -3,13 +3,13 @@ LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.MANAGED.MCP.HOST
 TAG: LEEWAY.ZITADEL.MANAGED.NATIVE_BRIDGE.V1
 5WH:
-WHAT = Start the existing canonical Bridge MCP on managed Node hosting, independent of a workstation.
-WHY = A public gateway must forward to a genuine Bridge, not a Tailscale-only host or back to Runtime.
+WHAT = Start the existing canonical Bridge MCP on managed Node hosting and optionally forward authenticated owner traffic to the sovereign Bridge runtime.
+WHY = A public gateway must reach the genuine registered device runtime instead of replacing it with an empty discovery-only registry.
 WHO = Creator-scoped operator; authenticated Zitadel principal.
 WHERE = operator/hosting/start-managed-device-mcp.mjs.
 WHEN = 2026-11-23.
-HOW = Explicit HTTPS/owner/host bindings, canonical Bridge factory, read-only discovery; no manufactured registry or C3 gates.
-AUTHORITY = Discoverability only; physical enrollment and execution require separately qualified trusted host composition.
+HOW = Explicit HTTPS/owner/host bindings, strict Zitadel verification, canonical local fallback, and bounded bearer-preserving upstream forwarding.
+AUTHORITY = Authentication and transport seam only; the sovereign Bridge runtime retains device, capability and execution authority.
 LICENSE = MIT
 */
 import http from 'node:http';
@@ -20,6 +20,7 @@ import {
   createDiscoveryConfiguredBridge,
 } from '../../apps/desktop/mcp-server.mjs';
 import { createZitadelMcpHandler } from '../identity/create-zitadel-mcp-handler.mjs';
+import { createZitadelAuthenticator } from '../identity/zitadel-access.mjs';
 import { loadApprovedRegistryResolver } from './approved-registry-resolver.mjs';
 
 function secureUrl(value, expectedPath) {
@@ -38,6 +39,9 @@ export function resolveManagedDeviceMcpConfig(env = process.env) {
   const issuer = secureUrl(env.LEEWAY_MCP_AUTH_ISSUER, '/');
   const resource = secureUrl(env.LEEWAY_MCP_AUDIENCE, '/mcp');
   const publicUrl = secureUrl(env.LEEWAY_MANAGED_DEVICE_BRIDGE_URL, '/mcp');
+  const upstream = String(env.LEEWAY_MANAGED_DEVICE_UPSTREAM || '').trim()
+    ? secureUrl(env.LEEWAY_MANAGED_DEVICE_UPSTREAM, '/mcp')
+    : null;
   const ownerSubject = String(env.LEEWAY_MCP_OWNER_SUB || '').trim();
   const portValue = String(env.PORT || '').trim();
   if (!configPath) throw Error('MANAGED_BRIDGE_ADAPTER_CONFIG_REQUIRED');
@@ -48,6 +52,9 @@ export function resolveManagedDeviceMcpConfig(env = process.env) {
       Number(portValue)>65535) throw Error('MANAGED_BRIDGE_PORT_INVALID');
   if (publicUrl.origin === resource.origin ||
       publicUrl.origin === issuer.origin) throw Error('MANAGED_BRIDGE_ROUTE_LOOP_DENIED');
+  if (upstream && (upstream.origin === publicUrl.origin || upstream.origin === issuer.origin)) {
+    throw Error('MANAGED_BRIDGE_ROUTE_LOOP_DENIED');
+  }
   const tokenAudiences = [...new Set(String(env.LEEWAY_MCP_TOKEN_AUDIENCES || '')
     .split(/[\n,]/).map(x => x.trim()).filter(Boolean))];
   if (tokenAudiences.some(x=>x.length>256 || !/^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,255}$/.test(x))) {
@@ -57,8 +64,90 @@ export function resolveManagedDeviceMcpConfig(env = process.env) {
     configPath, issuer:String(env.LEEWAY_MCP_AUTH_ISSUER).trim(), resource:resource.toString(),
     publicUrl:publicUrl.toString(), ownerSubject, port:Number(portValue),
     allowedHost:publicUrl.host, tokenAudiences:Object.freeze(tokenAudiences),
+    upstream,
     executionEnabled:false,
   });
+}
+
+async function readBoundedJson(req) {
+  const chunks=[];
+  let size=0;
+  for await (const chunk of req) {
+    size += Buffer.byteLength(chunk);
+    if (size > 1024*1024) throw Error('MCP_BODY_TOO_LARGE');
+    chunks.push(Buffer.from(chunk));
+  }
+  const body=Buffer.concat(chunks);
+  JSON.parse(body.toString('utf8'));
+  return body;
+}
+
+function managedUpstreamAuthenticators(config, fetchImpl, onDeny) {
+  const common={
+    issuer:config.issuer,resource:config.resource,ownerSubject:config.ownerSubject,
+    tokenAudiences:config.tokenAudiences,fetchImpl,onDeny,
+  };
+  return Object.freeze({
+    read:createZitadelAuthenticator({...common,permission:'device.bridge.read'}),
+    execute:createZitadelAuthenticator({...common,permission:'device.bridge.execute'}),
+  });
+}
+
+export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalThis.fetch,onDeny=null,authenticateRead=null,authenticateExecute=null}={}) {
+  if (!config?.upstream) throw Error('MANAGED_BRIDGE_UPSTREAM_REQUIRED');
+  const authenticators=authenticateRead && authenticateExecute
+    ? {read:authenticateRead,execute:authenticateExecute}
+    : managedUpstreamAuthenticators(config,fetchImpl,onDeny);
+  return async function forward(req,res) {
+    let authenticated=false;
+    try { authenticated=Boolean(await authenticators.execute(req)); } catch {}
+    if (!authenticated) {
+      try { authenticated=Boolean(await authenticators.read(req)); } catch {}
+    }
+    if (!authenticated) {
+      res.writeHead(401,{'content-type':'application/json','cache-control':'no-store'});
+      res.end('{"error":"MCP_AUTHENTICATION_REQUIRED"}');
+      return;
+    }
+    if (req.method!=='POST') {
+      res.writeHead(405,{'content-type':'application/json','cache-control':'no-store','allow':'POST'});
+      res.end('{"error":"METHOD_NOT_ALLOWED"}');
+      return;
+    }
+    if (!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||''))) {
+      res.writeHead(415,{'content-type':'application/json','cache-control':'no-store'});
+      res.end('{"error":"JSON_CONTENT_TYPE_REQUIRED"}');
+      return;
+    }
+    let body;
+    try { body=await readBoundedJson(req); }
+    catch(error) {
+      const tooLarge=error?.message==='MCP_BODY_TOO_LARGE';
+      res.writeHead(tooLarge?413:400,{'content-type':'application/json','cache-control':'no-store'});
+      res.end(JSON.stringify({error:tooLarge?'MCP_BODY_TOO_LARGE':'INVALID_JSON'}));
+      return;
+    }
+    try {
+      const headers={
+        'content-type':'application/json',
+        'accept':String(req.headers.accept||'application/json, text/event-stream'),
+        'authorization':String(req.headers.authorization||''),
+      };
+      for (const name of ['mcp-protocol-version','mcp-session-id','last-event-id']) {
+        if (typeof req.headers[name]==='string') headers[name]=req.headers[name];
+      }
+      const upstream=await fetchImpl(config.upstream,{method:'POST',headers,body,redirect:'error',signal:AbortSignal.timeout(1_830_000)});
+      const responseBody=Buffer.from(await upstream.arrayBuffer());
+      res.writeHead(upstream.status,{
+        'content-type':upstream.headers.get('content-type')||'application/json',
+        'cache-control':'no-store',
+      });
+      res.end(responseBody);
+    } catch {
+      res.writeHead(502,{'content-type':'application/json','cache-control':'no-store'});
+      res.end('{"error":"SOVEREIGN_DEVICE_BRIDGE_UPSTREAM_UNAVAILABLE"}');
+    }
+  };
 }
 
 export function createManagedDeviceMcpServer({
@@ -67,6 +156,8 @@ export function createManagedDeviceMcpServer({
   fetchImpl,
   onDeny = null,
   registryState = null,
+  authenticateRead = null,
+  authenticateExecute = null,
 } = {}) {
   if (!config || !bridge) throw Error('MANAGED_BRIDGE_CONFIGURATION_REQUIRED');
   const effectiveRegistryState = registryState ?? Object.freeze({
@@ -82,7 +173,10 @@ export function createManagedDeviceMcpServer({
     resolveBridge:async principal=>principal?.subject === config.ownerSubject ? bridge : null,
     allowedHosts:[config.allowedHost], allowedOrigins:[],
   });
-  return http.createServer((req,res)=>{
+  const upstreamHandler=config.upstream
+    ? createManagedSovereignUpstreamHandler({config,fetchImpl,onDeny,authenticateRead,authenticateExecute})
+    : null;
+  return http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Cache-Control','no-store');
     const route = (req.url || '').split('?')[0];
@@ -94,29 +188,50 @@ export function createManagedDeviceMcpServer({
       res.end(req.method==='HEAD'?'':JSON.stringify({
         service:'leeway-managed-device-mcp',status:'RUNNING',
         identity:'CONFIGURED_NOT_PROBED',
-        deviceRegistry:effectiveRegistryState.authority ?? 'REGISTRATION_AUTHORITY_UNBOUND',
-        registrationState:effectiveRegistryState.registrationState,
-        registeredDeviceCount:effectiveRegistryState.registeredDeviceCount,
-        deviceReachability:'NOT_PROBED',execution:'NOT_AUTHORIZED',
+        deviceRegistry:config.upstream?'SOVEREIGN_RUNTIME_UPSTREAM':(effectiveRegistryState.authority ?? 'REGISTRATION_AUTHORITY_UNBOUND'),
+        registrationState:config.upstream?'UPSTREAM_RUNTIME_BOUND':effectiveRegistryState.registrationState,
+        registeredDeviceCount:config.upstream?null:effectiveRegistryState.registeredDeviceCount,
+        deviceReachability:config.upstream?'PROBED_BY_AUTHENTICATED_MCP_CALL':'NOT_PROBED',execution:config.upstream?'SCOPE_AND_DEVICE_GATED':'NOT_AUTHORIZED',
         formula:'NOT_PROBED',independentVeritas:'NOT_PROBED',receiptAdmission:'NOT_PROBED'
       }));return;
     }
     if(route==='/readyz' && (req.method==='GET'||req.method==='HEAD')) {
-      res.writeHead(effectiveRegistryState.ready ? 200 : 503,{'content-type':'application/json'});
+      let ready=effectiveRegistryState.ready;
+      if(config.upstream) {
+        try {
+          const probe=await fetchImpl(new URL('/readyz',config.upstream),{redirect:'error',signal:AbortSignal.timeout(5000)});
+          ready=probe.ok;
+        } catch { ready=false; }
+      }
+      res.writeHead(ready ? 200 : 503,{'content-type':'application/json'});
       res.end(req.method==='HEAD'?'':JSON.stringify({
         service:'leeway-managed-device-mcp',
-        status:effectiveRegistryState.ready?'READY':'NOT_READY',
-        deviceRegistry:effectiveRegistryState.authority ?? 'REGISTRATION_AUTHORITY_UNBOUND',
-        registrationState:effectiveRegistryState.registrationState,
-        registeredDeviceCount:effectiveRegistryState.registeredDeviceCount,
-        deviceReachability:'NOT_PROBED',execution:'NOT_AUTHORIZED',
+        status:ready?'READY':'NOT_READY',
+        deviceRegistry:config.upstream?'SOVEREIGN_RUNTIME_UPSTREAM':(effectiveRegistryState.authority ?? 'REGISTRATION_AUTHORITY_UNBOUND'),
+        registrationState:config.upstream?'UPSTREAM_RUNTIME_BOUND':effectiveRegistryState.registrationState,
+        registeredDeviceCount:config.upstream?null:effectiveRegistryState.registeredDeviceCount,
+        deviceReachability:config.upstream?(ready?'UPSTREAM_READY':'UPSTREAM_UNAVAILABLE'):'NOT_PROBED',execution:config.upstream?'SCOPE_AND_DEVICE_GATED':'NOT_AUTHORIZED',
+      }));return;
+    }
+    if((route==='/.well-known/oauth-protected-resource'||route==='/.well-known/oauth-protected-resource/mcp') && req.method==='GET') {
+      res.writeHead(200,{'content-type':'application/json'});
+      res.end(JSON.stringify({
+        resource:config.resource,authorization_servers:[config.issuer],
+        scopes_supported:['device.bridge.read','device.bridge.execute'],bearer_methods_supported:['header'],
+        resource_documentation:'https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE'
       }));return;
     }
     if(route!== '/mcp') {
       res.writeHead(404,{'content-type':'application/json'});res.end('{"error":"NOT_FOUND"}');return;
     }
+    if(config.upstream) {
+      const forwardedHost=String(req.headers['x-forwarded-host']||'').split(',')[0].trim();
+      if((forwardedHost||req.headers.host)!==config.allowedHost) {
+        res.writeHead(403,{'content-type':'application/json'});res.end('{"error":"MCP_ORIGIN_OR_HOST_DENIED"}');return;
+      }
+    }
     // The established Zitadel verifier and canonical MCP tool policy own this path.
-    return handler(req,res);
+    return (upstreamHandler??handler)(req,res);
   });
 }
 
