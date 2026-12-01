@@ -34,8 +34,83 @@ const health=await request(paths[0]);
 assert.equal(health.status,200);
 assert.equal(health.body.service,'leeway-managed-device-mcp');
 assert.ok(acceptedModes.has(health.body.status),'EXPECTED_BOOTSTRAP_OR_NATIVE_READY');
-assert.equal(health.body.deviceReachability,'NOT_PROBED');
-assert.equal(health.body.execution,'NOT_AUTHORIZED');
+if (health.body.status === 'BOOTSTRAP_ONLY') {
+ assert.equal(health.body.deviceReachability,'NOT_PROBED');
+ assert.equal(health.body.execution,'NOT_AUTHORIZED');
+} else {
+ assert.equal(health.body.controlPlane,'READY');
+ assert.equal(health.body.deviceDependency,'OPTIONAL');
+
+ assert.equal(
+  health.body.deviceReachability,
+  'NOT_REQUIRED_FOR_CONTROL_PLANE'
+ );
+
+ assert.ok(
+  ['CONFIGURED_OPTIONAL','NOT_CONFIGURED'].includes(
+   health.body.upstreamAdapter
+  ),
+  'INVALID_OPTIONAL_ADAPTER_STATE'
+ );
+
+ assert.equal(
+  health.body.execution,
+  health.body.upstreamAdapter === 'CONFIGURED_OPTIONAL'
+   ? 'SCOPE_AND_DEVICE_GATED'
+   : 'NOT_AUTHORIZED'
+ );
+
+ const ready=await request(paths[2]);
+
+ assert.equal(ready.status,200);
+ assert.equal(ready.body.status,'READY');
+ assert.equal(ready.body.controlPlane,'READY');
+ assert.equal(ready.body.deviceDependency,'OPTIONAL');
+
+ assert.equal(
+  ready.body.deviceReachability,
+  'NOT_REQUIRED_FOR_READINESS'
+ );
+
+ assert.equal(
+  ready.body.upstreamAdapter,
+  health.body.upstreamAdapter
+ );
+
+ const metadata=await request(
+  '/.well-known/oauth-protected-resource/mcp'
+ );
+
+ assert.equal(metadata.status,200);
+
+ const resource=new URL(metadata.body.resource);
+
+ assert.equal(resource.protocol,'https:');
+ assert.equal(resource.pathname,'/mcp');
+ assert.ok(!resource.username && !resource.password);
+ assert.ok(!resource.search && !resource.hash);
+
+ assert.equal(metadata.body.authorization_servers.length,1);
+
+ assert.equal(
+  new URL(metadata.body.authorization_servers[0]).origin,
+  'https://leeway-mcp-d3xoxh.us1.zitadel.cloud'
+ );
+
+ assert.ok(
+  metadata.body.bearer_methods_supported.includes('header')
+ );
+
+ assert.ok(
+  metadata.body.scopes_supported.includes('device.bridge.read')
+ );
+
+ if (health.body.upstreamAdapter === 'CONFIGURED_OPTIONAL') {
+  assert.ok(
+   metadata.body.scopes_supported.includes('device.bridge.execute')
+  );
+ }
+}
 assert.ok(health.body.productionAdmission!=='GRANTED');
 if(health.body.status==='BOOTSTRAP_ONLY'){
  assert.equal(health.body.identity,'UNBOUND');
