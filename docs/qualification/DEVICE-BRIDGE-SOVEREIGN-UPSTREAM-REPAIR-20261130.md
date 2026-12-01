@@ -121,3 +121,19 @@ Qualification evidence:
 - `git diff --check`: exit 0.
 - Live deployment and a controlled live upstream-outage test remain the next gates; source tests are not represented as production evidence.
 
+## 2026-11-30T23:55:21-06:00 live device-independence evidence
+
+Northflank deployed correction commit `db7e123fcb8abeebc854d5155c2f6444ae137ccf`. A controlled production-boundary test then stopped the scheduled Windows ingress and terminated only the verified `node.exe` listener whose command line ended in `start-local-zitadel-relay-ingress.mjs`.
+
+Observed during the genuine upstream outage:
+
+- loopback ingress `127.0.0.1:4271` was stopped;
+- Tailscale Funnel `/readyz` returned HTTP 502, proving the Windows adapter path was unavailable;
+- managed `/readyz` remained HTTP 200 with `status=READY`, `controlPlane=READY`, `deviceDependency=OPTIONAL`, and `deviceReachability=NOT_REQUIRED_FOR_READINESS`;
+- managed `/healthz` remained `RUNNING`;
+- an unauthenticated managed MCP initialize remained fail-closed with HTTP 401.
+
+The Windows ingress scheduled task was then restarted. Loopback and Funnel `/readyz` returned HTTP 200, the task state returned to `Running`, and a real `device_health` call again reported `pc-primary` as `ONLINE` with relay `ACTIVE` and receipt `rcpt-1796104514804`.
+
+This verifies the intended dependency direction at the tested boundary: the managed Bridge control plane remains online without Windows; Windows reconnects as an optional execution adapter. It does not constitute Formula execution or independent Veritas acceptance.
+
