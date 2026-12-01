@@ -93,3 +93,31 @@ Source qualification completed:
 
 The remote client setting still requires enabling **Refresh Token** for the registered applications and reconnecting each external client once. That cloud identity-policy mutation was not performed without the required action-time confirmation. Until then, the script fails closed with `OAUTH_REFRESH_TOKEN_NOT_ISSUED_ENABLE_REFRESH_TOKEN_IN_ZITADEL_AND_RECONNECT` instead of pretending that a short access token is permanent.
 
+## 2026-11-30T23:51:04-06:00 device-independent control-plane correction
+
+Creator-provided Formula/GPU, Cognitive Compute, Engineering Loop, and Master Tablet architecture diagrams exposed a dependency inversion in commit `b340ee8`: managed `/readyz` and all managed MCP messages depended on the Windows sovereign upstream. That preserved genuine device execution but incorrectly allowed an optional worker/device adapter to control Bridge availability.
+
+The architectural rule is now explicit:
+
+- Formula/governance, identity, MCP initialization, tool publication, operating contract, registry semantics, and Bridge readiness are continuously available control-plane functions.
+- Windows, GPU, tablet, phone, and other device runtimes are optional execution adapters/workers.
+- Zero registered or online devices is a valid operational Bridge state.
+- Device absence may fail only the targeted device operation; it must not fail Bridge startup, readiness, authentication, initialization, or tool discovery.
+
+The managed host was corrected accordingly:
+
+1. `/healthz` and `/readyz` report `controlPlane=READY` and `deviceDependency=OPTIONAL`.
+2. `/readyz` no longer probes or depends upon the Windows/Funnel upstream.
+3. MCP initialization, notifications, tool listing, and `leeway_operating_contract` stay on the managed control plane.
+4. Device-targeted tool calls use the authenticated sovereign adapter when reachable.
+5. An unreachable or 5xx device adapter falls back to the canonical local Bridge response, preserving an honest zero/offline-device result rather than returning a gateway outage.
+6. Owner, issuer, audience, host, body-size, content-type, and per-device execution gates remain unchanged.
+
+Qualification evidence:
+
+- Focused managed tests: 12 passed, 0 failed.
+- Full MCP suite: 214 passed, 0 failed, 0 skipped.
+- Negative Windows-offline fixture: MCP initialization remained HTTP 200, the device call returned the local offline result, and `/readyz` remained HTTP 200.
+- `git diff --check`: exit 0.
+- Live deployment and a controlled live upstream-outage test remain the next gates; source tests are not represented as production evidence.
+

@@ -3,13 +3,13 @@ LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.MANAGED.MCP.HOST
 TAG: LEEWAY.ZITADEL.MANAGED.NATIVE_BRIDGE.V1
 5WH:
-WHAT = Start the existing canonical Bridge MCP on managed Node hosting and optionally forward authenticated owner traffic to the sovereign Bridge runtime.
-WHY = A public gateway must reach the genuine registered device runtime instead of replacing it with an empty discovery-only registry.
+WHAT = Start the continuously available Bridge control plane on managed Node hosting and optionally route device-targeted calls to a sovereign runtime adapter.
+WHY = Bridge identity, governance, discovery and readiness must survive with zero online devices while genuine device execution still reaches the registered runtime.
 WHO = Creator-scoped operator; authenticated Zitadel principal.
 WHERE = operator/hosting/start-managed-device-mcp.mjs.
 WHEN = 2026-11-23.
-HOW = Explicit HTTPS/owner/host bindings, strict Zitadel verification, canonical local fallback, and bounded bearer-preserving upstream forwarding.
-AUTHORITY = Authentication and transport seam only; the sovereign Bridge runtime retains device, capability and execution authority.
+HOW = Explicit HTTPS/owner/host bindings, strict Zitadel verification, device-independent local MCP handling, and bounded bearer-preserving optional-adapter forwarding.
+AUTHORITY = Managed control-plane and authentication authority only; devices remain optional execution adapters and retain no startup/readiness authority.
 LICENSE = MIT
 */
 import http from 'node:http';
@@ -78,8 +78,7 @@ async function readBoundedJson(req) {
     chunks.push(Buffer.from(chunk));
   }
   const body=Buffer.concat(chunks);
-  JSON.parse(body.toString('utf8'));
-  return body;
+  return Object.freeze({bytes:body,json:JSON.parse(body.toString('utf8'))});
 }
 
 function managedUpstreamAuthenticators(config, fetchImpl, onDeny) {
@@ -93,8 +92,9 @@ function managedUpstreamAuthenticators(config, fetchImpl, onDeny) {
   });
 }
 
-export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalThis.fetch,onDeny=null,authenticateRead=null,authenticateExecute=null}={}) {
+export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalThis.fetch,onDeny=null,authenticateRead=null,authenticateExecute=null,fallbackHandler=null}={}) {
   if (!config?.upstream) throw Error('MANAGED_BRIDGE_UPSTREAM_REQUIRED');
+  if (typeof fallbackHandler!=='function') throw Error('MANAGED_BRIDGE_CONTROL_PLANE_HANDLER_REQUIRED');
   const authenticators=authenticateRead && authenticateExecute
     ? {read:authenticateRead,execute:authenticateExecute}
     : managedUpstreamAuthenticators(config,fetchImpl,onDeny);
@@ -127,6 +127,16 @@ export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalTh
       res.end(JSON.stringify({error:tooLarge?'MCP_BODY_TOO_LARGE':'INVALID_JSON'}));
       return;
     }
+    const useControlPlane=body.json?.method!=='tools/call' ||
+      body.json?.params?.name==='leeway_operating_contract';
+    const controlPlane=()=>{
+      req.body=body.json;
+      return fallbackHandler(req,res);
+    };
+    // MCP identity, initialization, tool publication, notifications and the
+    // operating contract belong to the always-on control plane. A device is
+    // never consulted merely to start or use the Bridge protocol.
+    if (useControlPlane) return controlPlane();
     try {
       const headers={
         'content-type':'application/json',
@@ -136,17 +146,18 @@ export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalTh
       for (const name of ['mcp-protocol-version','mcp-session-id','last-event-id']) {
         if (typeof req.headers[name]==='string') headers[name]=req.headers[name];
       }
-      const upstream=await fetchImpl(config.upstream,{method:'POST',headers,body,redirect:'error',signal:AbortSignal.timeout(1_830_000)});
+      const upstream=await fetchImpl(config.upstream,{method:'POST',headers,body:body.bytes,redirect:'error',signal:AbortSignal.timeout(1_830_000)});
+      // Device adapters may be absent or restarting. Preserve the control
+      // plane and return its honest zero/offline-device result instead of
+      // turning an adapter outage into a Bridge outage.
+      if ([502,503,504].includes(upstream.status)) return controlPlane();
       const responseBody=Buffer.from(await upstream.arrayBuffer());
       res.writeHead(upstream.status,{
         'content-type':upstream.headers.get('content-type')||'application/json',
         'cache-control':'no-store',
       });
       res.end(responseBody);
-    } catch {
-      res.writeHead(502,{'content-type':'application/json','cache-control':'no-store'});
-      res.end('{"error":"SOVEREIGN_DEVICE_BRIDGE_UPSTREAM_UNAVAILABLE"}');
-    }
+    } catch { return controlPlane(); }
   };
 }
 
@@ -158,6 +169,7 @@ export function createManagedDeviceMcpServer({
   registryState = null,
   authenticateRead = null,
   authenticateExecute = null,
+  localHandler = null,
 } = {}) {
   if (!config || !bridge) throw Error('MANAGED_BRIDGE_CONFIGURATION_REQUIRED');
   const effectiveRegistryState = registryState ?? Object.freeze({
@@ -173,8 +185,9 @@ export function createManagedDeviceMcpServer({
     resolveBridge:async principal=>principal?.subject === config.ownerSubject ? bridge : null,
     allowedHosts:[config.allowedHost], allowedOrigins:[],
   });
+  const controlPlaneHandler=localHandler??handler;
   const upstreamHandler=config.upstream
-    ? createManagedSovereignUpstreamHandler({config,fetchImpl,onDeny,authenticateRead,authenticateExecute})
+    ? createManagedSovereignUpstreamHandler({config,fetchImpl,onDeny,authenticateRead,authenticateExecute,fallbackHandler:controlPlaneHandler})
     : null;
   return http.createServer(async(req,res)=>{
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -188,29 +201,29 @@ export function createManagedDeviceMcpServer({
       res.end(req.method==='HEAD'?'':JSON.stringify({
         service:'leeway-managed-device-mcp',status:'RUNNING',
         identity:'CONFIGURED_NOT_PROBED',
-        deviceRegistry:config.upstream?'SOVEREIGN_RUNTIME_UPSTREAM':(effectiveRegistryState.authority ?? 'REGISTRATION_AUTHORITY_UNBOUND'),
-        registrationState:config.upstream?'UPSTREAM_RUNTIME_BOUND':effectiveRegistryState.registrationState,
-        registeredDeviceCount:config.upstream?null:effectiveRegistryState.registeredDeviceCount,
-        deviceReachability:config.upstream?'PROBED_BY_AUTHENTICATED_MCP_CALL':'NOT_PROBED',execution:config.upstream?'SCOPE_AND_DEVICE_GATED':'NOT_AUTHORIZED',
+        controlPlane:'READY',deviceDependency:'OPTIONAL',
+        deviceRegistry:effectiveRegistryState.authority ?? 'REGISTRATION_AUTHORITY_UNBOUND',
+        registrationState:effectiveRegistryState.registrationState,
+        registeredDeviceCount:effectiveRegistryState.registeredDeviceCount,
+        upstreamAdapter:config.upstream?'CONFIGURED_OPTIONAL':'NOT_CONFIGURED',
+        deviceReachability:'NOT_REQUIRED_FOR_CONTROL_PLANE',execution:config.upstream?'SCOPE_AND_DEVICE_GATED':'NOT_AUTHORIZED',
         formula:'NOT_PROBED',independentVeritas:'NOT_PROBED',receiptAdmission:'NOT_PROBED'
       }));return;
     }
     if(route==='/readyz' && (req.method==='GET'||req.method==='HEAD')) {
-      let ready=effectiveRegistryState.ready;
-      if(config.upstream) {
-        try {
-          const probe=await fetchImpl(new URL('/readyz',config.upstream),{redirect:'error',signal:AbortSignal.timeout(5000)});
-          ready=probe.ok;
-        } catch { ready=false; }
-      }
-      res.writeHead(ready ? 200 : 503,{'content-type':'application/json'});
+      // Configured identity and the local MCP control plane define readiness.
+      // Registry/device adapter state is reported, never promoted to a
+      // prerequisite for Bridge startup or availability.
+      const ready=true;
+      res.writeHead(200,{'content-type':'application/json'});
       res.end(req.method==='HEAD'?'':JSON.stringify({
         service:'leeway-managed-device-mcp',
-        status:ready?'READY':'NOT_READY',
-        deviceRegistry:config.upstream?'SOVEREIGN_RUNTIME_UPSTREAM':(effectiveRegistryState.authority ?? 'REGISTRATION_AUTHORITY_UNBOUND'),
-        registrationState:config.upstream?'UPSTREAM_RUNTIME_BOUND':effectiveRegistryState.registrationState,
-        registeredDeviceCount:config.upstream?null:effectiveRegistryState.registeredDeviceCount,
-        deviceReachability:config.upstream?(ready?'UPSTREAM_READY':'UPSTREAM_UNAVAILABLE'):'NOT_PROBED',execution:config.upstream?'SCOPE_AND_DEVICE_GATED':'NOT_AUTHORIZED',
+        status:ready?'READY':'NOT_READY',controlPlane:'READY',deviceDependency:'OPTIONAL',
+        deviceRegistry:effectiveRegistryState.authority ?? 'REGISTRATION_AUTHORITY_UNBOUND',
+        registrationState:effectiveRegistryState.registrationState,
+        registeredDeviceCount:effectiveRegistryState.registeredDeviceCount,
+        upstreamAdapter:config.upstream?'CONFIGURED_OPTIONAL':'NOT_CONFIGURED',
+        deviceReachability:'NOT_REQUIRED_FOR_READINESS',execution:config.upstream?'SCOPE_AND_DEVICE_GATED':'NOT_AUTHORIZED',
       }));return;
     }
     if((route==='/.well-known/oauth-protected-resource'||route==='/.well-known/oauth-protected-resource/mcp') && req.method==='GET') {
@@ -229,6 +242,7 @@ export function createManagedDeviceMcpServer({
       if((forwardedHost||req.headers.host)!==config.allowedHost) {
         res.writeHead(403,{'content-type':'application/json'});res.end('{"error":"MCP_ORIGIN_OR_HOST_DENIED"}');return;
       }
+      if(forwardedHost) req.headers.host=forwardedHost;
     }
     // The established Zitadel verifier and canonical MCP tool policy own this path.
     return (upstreamHandler??handler)(req,res);

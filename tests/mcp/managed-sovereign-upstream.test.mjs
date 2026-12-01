@@ -24,17 +24,22 @@ test('managed sovereign upstream is explicit HTTPS and cannot loop',()=>{
   assert.throws(()=>resolveManagedDeviceMcpConfig({...env,LEEWAY_MANAGED_DEVICE_UPSTREAM:'http://agent.example/mcp'}),/MANAGED_BRIDGE_URL_INVALID/);
 });
 
-test('managed ingress authenticates before forwarding bearer and MCP bytes to sovereign upstream',async t=>{
+test('managed control plane stays local while authenticated device calls use the optional sovereign adapter',async t=>{
   const config=resolveManagedDeviceMcpConfig(env);
   const forwarded=[];
+  const local=[];
   const server=createManagedDeviceMcpServer({
     config,bridge,registryState,
     authenticateRead:req=>req.headers.authorization==='Bearer read',
     authenticateExecute:req=>req.headers.authorization==='Bearer execute',
+    localHandler:async(req,res)=>{
+      local.push(req.body);
+      res.writeHead(200,{'content-type':'application/json'});
+      res.end(JSON.stringify({jsonrpc:'2.0',id:req.body.id,result:{tools:[{name:'device_health'}]}}));
+    },
     fetchImpl:async(url,options={})=>{
-      if(new URL(url).pathname==='/readyz') return new Response('{"status":"READY"}',{status:200});
       forwarded.push({url:String(url),authorization:options.headers.authorization,body:Buffer.from(options.body).toString('utf8')});
-      return new Response('{"jsonrpc":"2.0","id":1,"result":{"tools":[]}}',{status:200,headers:{'content-type':'application/json'}});
+      return new Response('{"jsonrpc":"2.0","id":2,"result":{"content":[]}}',{status:200,headers:{'content-type':'application/json'}});
     },
   });
   server.listen(0,'127.0.0.1');await once(server,'listening');
@@ -45,13 +50,49 @@ test('managed ingress authenticates before forwarding bearer and MCP bytes to so
   assert.equal((await call('Bearer denied')).status,401);
   assert.equal(forwarded.length,0);
   assert.equal((await call('Bearer read')).status,200);
+  assert.equal(local.length,1);
+  assert.equal(forwarded.length,0);
+  const deviceBody=JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'device_health',arguments:{deviceId:'pc-primary'}}});
+  assert.equal((await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer read'},body:deviceBody})).status,200);
   assert.equal(forwarded[0].authorization,'Bearer read');
   assert.equal(forwarded[0].url,env.LEEWAY_MANAGED_DEVICE_UPSTREAM);
   assert.equal((await fetch(origin+'/readyz')).status,200);
   const health=await (await fetch(origin+'/healthz')).json();
-  assert.equal(health.deviceRegistry,'SOVEREIGN_RUNTIME_UPSTREAM');
-  assert.equal(health.registrationState,'UPSTREAM_RUNTIME_BOUND');
+  assert.equal(health.controlPlane,'READY');
+  assert.equal(health.deviceDependency,'OPTIONAL');
+  assert.equal(health.deviceRegistry,'TRUSTED_RUNTIME_DEVICE_REGISTRY');
+  assert.equal(health.registrationState,'NO_REGISTERED_ADAPTERS');
+  assert.equal(health.upstreamAdapter,'CONFIGURED_OPTIONAL');
   const metadata=await (await fetch(origin+'/.well-known/oauth-protected-resource/mcp')).json();
   assert.equal(metadata.resource,config.resource);
   assert.deepEqual(metadata.authorization_servers,[config.issuer]);
+});
+
+test('managed Bridge remains ready and returns local zero-device behavior when Windows is offline',async t=>{
+  const config=resolveManagedDeviceMcpConfig(env);
+  const local=[];
+  const server=createManagedDeviceMcpServer({
+    config,bridge,registryState,
+    authenticateRead:()=>true,authenticateExecute:()=>false,
+    localHandler:async(req,res)=>{
+      local.push(req.body);
+      res.writeHead(200,{'content-type':'application/json'});
+      res.end(JSON.stringify({jsonrpc:'2.0',id:req.body.id,result:{content:[{type:'text',text:JSON.stringify({ok:false,error:'DEVICE_OFFLINE'})}],isError:true}}));
+    },
+    fetchImpl:async()=>{throw Error('WINDOWS_OFFLINE')},
+  });
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  const headers={'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer read'};
+  const init=await fetch(origin+'/mcp',{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{}})});
+  assert.equal(init.status,200);
+  const call=await fetch(origin+'/mcp',{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'device_health',arguments:{deviceId:'pc-primary'}}})});
+  assert.equal(call.status,200);
+  assert.equal(local.length,2);
+  assert.equal((await fetch(origin+'/readyz')).status,200);
+  const ready=await (await fetch(origin+'/readyz')).json();
+  assert.equal(ready.controlPlane,'READY');
+  assert.equal(ready.deviceDependency,'OPTIONAL');
+  assert.equal(ready.deviceReachability,'NOT_REQUIRED_FOR_READINESS');
 });

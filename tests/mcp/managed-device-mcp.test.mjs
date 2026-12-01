@@ -93,8 +93,10 @@ test('real managed Node HTTP listener serves honest health, denies other paths, 
  assert.equal(body.deviceRegistry,'REGISTRATION_AUTHORITY_UNBOUND');
  assert.equal(body.registrationState,'REGISTRATION_AUTHORITY_UNBOUND');
  assert.equal(body.execution,'NOT_AUTHORIZED');
- assert.equal(body.deviceReachability,'NOT_PROBED');
- assert.equal((await fetch(origin+'/readyz')).status,503);
+ assert.equal(body.controlPlane,'READY');
+ assert.equal(body.deviceDependency,'OPTIONAL');
+ assert.equal(body.deviceReachability,'NOT_REQUIRED_FOR_CONTROL_PLANE');
+ assert.equal((await fetch(origin+'/readyz')).status,200);
  assert.equal((await fetch(origin+'/not-a-device')).status,404);
  const payload={jsonrpc:'2.0',id:1,method:'initialize',
   params:{protocolVersion:'2025-03-26',clientInfo:{name:'untrusted',version:'1'},capabilities:{}}};
@@ -177,9 +179,10 @@ test('real signed Zitadel owner token authenticates managed MCP and discovers on
  assert.equal(health.status,200);
  assert.deepEqual(await health.json(),{
   service:'leeway-managed-device-mcp',status:'RUNNING',
-  identity:'CONFIGURED_NOT_PROBED',deviceRegistry:'TRUSTED_RUNTIME_DEVICE_REGISTRY',
+  identity:'CONFIGURED_NOT_PROBED',controlPlane:'READY',deviceDependency:'OPTIONAL',
+  deviceRegistry:'TRUSTED_RUNTIME_DEVICE_REGISTRY',
   registrationState:'NO_REGISTERED_ADAPTERS',registeredDeviceCount:0,
-  deviceReachability:'NOT_PROBED',execution:'NOT_AUTHORIZED',
+  upstreamAdapter:'NOT_CONFIGURED',deviceReachability:'NOT_REQUIRED_FOR_CONTROL_PLANE',execution:'NOT_AUTHORIZED',
   formula:'NOT_PROBED',independentVeritas:'NOT_PROBED',receiptAdmission:'NOT_PROBED'
  });
  assert.equal((await fetch(origin+'/readyz')).status,200);
@@ -199,7 +202,7 @@ test('managed registry provider validation fails closed without inventing author
  assert.equal(empty.registeredDeviceCount,0);
 });
 
-test('registry provider failure preserves liveness, denies readiness and keeps discovery unbound',async t=>{
+test('registry provider failure preserves the device-independent control plane and keeps discovery unbound',async t=>{
  const root=await mkdtemp(join(tmpdir(),'leeway-managed-registry-failure-'));
  t.after(()=>rm(root,{recursive:true,force:true}));
  const config=join(root,'bridge.json');
@@ -217,7 +220,7 @@ test('registry provider failure preserves liveness, denies readiness and keeps d
  t.after(async()=>{server.closeAllConnections();await new Promise(resolve=>server.close(resolve))});
  const origin='http://127.0.0.1:'+port;
  assert.equal((await fetch(origin+'/healthz')).status,200);
- assert.equal((await fetch(origin+'/readyz')).status,503);
+ assert.equal((await fetch(origin+'/readyz')).status,200);
  const body=await (await fetch(origin+'/healthz')).json();
  assert.equal(body.deviceRegistry,'REGISTRATION_AUTHORITY_UNBOUND');
  assert.equal(body.registrationState,'REGISTRATION_AUTHORITY_UNBOUND');
