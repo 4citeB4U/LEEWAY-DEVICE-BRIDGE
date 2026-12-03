@@ -1,5 +1,5 @@
 <!-- LEEWAY HEADER — DO NOT REMOVE -->
-# Directive 048/049 source-authority map and Creator Workstation gate
+# Directive 048/049 source-authority map and Creator Workstation gate checkpoint
 
 **Timestamp:** 2026-12-03 America/Chicago  
 **Identity:** Codex, bounded contributor; not the Creator, Runtime issuer, Formula authority, Veritas signer or Receipt Authority.  
@@ -9,6 +9,14 @@
 ## CURRENT GATE
 
 The first implementation gate is now real GitHub metadata inspection and owner-admitted, source-pinned checkout through the existing Device Bridge desktop adapter. Acquisition is not being represented as build, installation, registration, hosting or production acceptance.
+
+## ACCEPTED WORK
+
+Recover the existing Portal, Runtime, Continuum, Tablet and Device Bridge authorities first; connect only missing glue; preserve all existing identity, admission, Veritas, receipt and storage boundaries.
+
+## CONSTRAINTS
+
+No second Tablet, installer, hosting supervisor, database, identity provider, job queue, customer service, payment account or authority. No anonymous Runtime control, arbitrary downloaded script execution, secret disclosure or production claim from source metadata.
 
 ## SOURCE AUTHORITY INVENTORY
 
@@ -63,6 +71,12 @@ The acquisition path:
 - keeps build, permission, registration, hosting and rollback states explicitly unqualified;
 - remains behind the existing Runtime/Formula/Veritas/consent path.
 
+## BLOCKERS
+
+- The Tablet UI is not yet connected to these Bridge tools.
+- REA/security analysis, isolated build, Workstation registration, sovereign hosting and rollback remain separate unqualified gates.
+- Portal Zitadel production configuration, Runtime control token and independent online infrastructure remain protected dependencies.
+
 ## TEST / VALIDATE / RETEST
 
 Executed in the canonical Device Bridge checkout:
@@ -81,6 +95,22 @@ Actual live GitHub inspection was also run against existing LeeWay repositories:
 
 These are source observations, not installation failures. Neither repository was acquired or mutated.
 
+## COMMANDS / RESULTS
+
+- Device Bridge targeted tests: **11 passed, 0 failed**.
+- Device Bridge MCP suite: **183 passed, 0 failed**.
+- `node --check operator/github-workstation.mjs`: pass.
+- `node --check apps/desktop/adapter.mjs`: pass.
+- Adapter integration probe discovered both new capabilities and returned `SOURCE_QUALIFICATION_READY` with `buildState=NOT_BUILT`.
+
+## DIFFS
+
+Commit `190b33f` changes only the canonical Device Bridge: protocol schemas, Windows adapter registry, DesktopAdapter routing, the GitHub Workstation source-gate module, its tests and this qualification record. No Portal, Runtime, customer, protected authority or financial state was mutated.
+
+## INDEPENDENT VALIDATION
+
+The source map was reconciled against the current public GitHub revisions listed above, the local Portal checkpoints through Directive 045, the actual Runtime route handlers and the actual Tablet checkout at `b70d08ec2c151964bd40d676480d402177341bd6`. Live GitHub API inspection of two existing LeeWay repositories returned their exact revisions and blocked license qualification states.
+
 ## EVIDENCE AGAINST ACCEPTANCE
 
 - No Creator Tablet UI control has yet been connected to the new Bridge tools.
@@ -90,9 +120,15 @@ These are source observations, not installation failures. Neither repository was
 - Portal Zitadel production configuration, Runtime control token, customer provisioning and independent infrastructure remain protected/unverified.
 - Directive V23.3 software authority and Veritas production enrollment remain blocked as previously recorded; this Workstation source gate does not bypass them.
 
+## ACTUAL OUTCOMES
+
+`SOURCE_RECOVERY_COMPLETE_FOR_INSPECTED_SURFACES` and `WORKSTATION_SOURCE_GATE_IMPLEMENTED` are supported by source, test and integration evidence. `CREATOR_OPERATION_NOT_YET_QUALIFIED`, `SOVEREIGN_HOSTING_NOT_VERIFIED` and `CUSTOMER_RELEASE_BLOCKED` remain the actual states.
+
 ## NEXT ACTION
 
 Recover the Tablet issue #7 descendant application-installation contract and the original REA/Production/Runtime hosting interfaces, then bind the Tablet's Workstation Center to these existing Bridge capabilities. After the Creator reviews a real MIT candidate, the next consequential operation must use the existing owner consent and C3 pre-gates. Build, register, host, update and rollback remain separate gates.
+
+## CHECKPOINT / CONTINUE
 
 **Status:** `SOURCE_RECOVERY_COMPLETE_FOR_INSPECTED_SURFACES / WORKSTATION_SOURCE_GATE_IMPLEMENTED / CREATOR_OPERATION_NOT_YET_QUALIFIED`  
 **Protected mutation:** `NONE`  
