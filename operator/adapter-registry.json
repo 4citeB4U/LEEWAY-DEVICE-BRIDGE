@@ -206,6 +206,16 @@
           "state": "SUPPORTED",
           "requiresHumanConsent": false,
           "notes": "Owner-scoped workspace-only READ candidate (not a mutation tier). Requires scoped owner-authenticated Runtime forwarding, source-bound Windows identity, safePath confinement, qualified DesktopAdapter and Formula/independent Veritas pre-gates. The registry declaration is not itself authorization, a device execution receipt or production qualification."
+        },
+        "workstation.github.inspect": {
+          "state": "SUPPORTED",
+          "requiresHumanConsent": false,
+          "notes": "Read-only GitHub metadata, license and exact revision inspection. Source metadata is not Workstation qualification or installation."
+        },
+        "workstation.github.acquire": {
+          "state": "SUPPORTED",
+          "requiresHumanConsent": true,
+          "notes": "Owner-admitted source checkout only. The operation never runs dependency lifecycle scripts, builds, installs, registers or hosts the application; later gates remain required."
         }
       },
       "evidenceState": "OBSERVED",

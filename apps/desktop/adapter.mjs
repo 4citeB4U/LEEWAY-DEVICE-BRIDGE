@@ -21,6 +21,7 @@ import { WindowsUiSessions } from './windows-ui-sessions.mjs';
 import { LeeWaySkillsCatalog } from './skills-catalog.mjs';
 import { appendBinary, directoryPage } from './transfer-parity.mjs';
 import { writePdf } from './documents-parity.mjs';
+import { inspectGitHubRepository, acquireGitHubRepository } from '../../operator/github-workstation.mjs';
 import { recentAudit, usageAudit } from './audit-parity.mjs';
 import { VoiceFabricAdapter } from './voice-fabric-adapter.mjs';
 import { promisify } from 'node:util';
@@ -28,7 +29,7 @@ const execFileAsync = promisify(execFile);
 
 // Bounded workspace files and explicitly allowlisted process execution. Never invokes a shell.
 export class DesktopAdapter {
-  constructor(root,{skillsRoot=null,receiptPath=null,modelHubUrl=process.env.LEEWAY_MODEL_HUB_URL||'',visionProvider=null,voiceEndpoint=null,voiceFetchImpl=globalThis.fetch}={}) { this.root = path.resolve(root); this.jobs = new Map(); this.sessions = new DesktopSessions(this); this.searchSessions = new DesktopSearchSessions(this); this.vision = visionProvider; this.voice=voiceEndpoint?new VoiceFabricAdapter(voiceEndpoint,{fetchImpl:voiceFetchImpl}):null; this.windows = process.platform === 'win32' ? new WindowsUiSessions() : null; this.skills=skillsRoot?new LeeWaySkillsCatalog(skillsRoot):null; this.receiptPath=receiptPath; this.modelHubUrl=modelHubUrl; }
+  constructor(root,{skillsRoot=null,receiptPath=null,modelHubUrl=process.env.LEEWAY_MODEL_HUB_URL||'',visionProvider=null,voiceEndpoint=null,voiceFetchImpl=globalThis.fetch,githubToken=process.env.GITHUB_TOKEN||null,githubFetchImpl=globalThis.fetch,githubSpawnImpl=null}={}) { this.root = path.resolve(root); this.jobs = new Map(); this.sessions = new DesktopSessions(this); this.searchSessions = new DesktopSearchSessions(this); this.vision = visionProvider; this.voice=voiceEndpoint?new VoiceFabricAdapter(voiceEndpoint,{fetchImpl:voiceFetchImpl}):null; this.windows = process.platform === 'win32' ? new WindowsUiSessions() : null; this.skills=skillsRoot?new LeeWaySkillsCatalog(skillsRoot):null; this.receiptPath=receiptPath; this.modelHubUrl=modelHubUrl; this.githubToken=githubToken; this.githubFetchImpl=githubFetchImpl; this.githubSpawnImpl=githubSpawnImpl; }
   async discover() {
     await fs.access(this.root);
     let visionCapabilities = [];
@@ -39,7 +40,7 @@ export class DesktopAdapter {
         visionCapabilities = descriptor.capabilities.filter(name => typeof name === 'string' && name.startsWith('vision.'));
       }
     }
-    return [...visionCapabilities,...(this.skills?['skills.list','skills.read']:[]),...(this.modelHubUrl?['model.hub.catalog']:[]),...(this.voice?['voice.status','voice.speak']:[]),...(this.windows?['device.windows.window.list','device.windows.window.observe','device.windows.window.invoke','device.windows.window.input','device.windows.window.submit','device.windows.window.read']:[]),'device.health','device.info','device.documents.write_pdf','device.audit.recent','device.audit.usage','device.files.read','device.files.info','device.files.read_multiple','device.files.write','device.files.hash','device.files.read_binary','device.files.write_binary','device.files.append_binary','device.files.move','device.files.edit','device.directories.list','device.directories.page','device.directories.create','device.search.files','device.search.content','device.search.start','device.search.next','device.search.stop','device.search.list','device.process.list','device.process.terminate','device.process.execute','device.job.start','device.job.status','device.job.stop','device.session.start','device.session.read','device.session.input','device.session.stop','device.session.list']; }
+    return [...visionCapabilities,...(this.skills?['skills.list','skills.read']:[]),...(this.modelHubUrl?['model.hub.catalog']:[]),...(this.voice?['voice.status','voice.speak']:[]),...(this.windows?['device.windows.window.list','device.windows.window.observe','device.windows.window.invoke','device.windows.window.input','device.windows.window.submit','device.windows.window.read']:[]),'device.health','device.info','device.documents.write_pdf','device.audit.recent','device.audit.usage','device.files.read','device.files.info','device.files.read_multiple','device.files.write','device.files.hash','device.files.read_binary','device.files.write_binary','device.files.append_binary','device.files.move','device.files.edit','workstation.github.inspect','workstation.github.acquire','device.directories.list','device.directories.page','device.directories.create','device.search.files','device.search.content','device.search.start','device.search.next','device.search.stop','device.search.list','device.process.list','device.process.terminate','device.process.execute','device.job.start','device.job.status','device.job.stop','device.session.start','device.session.read','device.session.input','device.session.stop','device.session.list']; }
   async readModelHubCatalog({query=''}) {
     let endpoint;
     try { endpoint = new URL('/v1/catalog', this.modelHubUrl); } catch { throw new Error('MODEL_HUB_ENDPOINT_INVALID'); }
@@ -284,6 +285,8 @@ export class DesktopAdapter {
     if (capability === 'device.files.append_binary') return appendBinary(this,args);
     if (capability === 'device.files.move') return guardedMove(this,args);
     if (capability === 'device.files.edit') return exactEdit(this,args);
+    if (capability === 'workstation.github.inspect') return inspectGitHubRepository({ repoUrl: args.repoUrl, revision: args.revision, token: this.githubToken, fetchImpl: this.githubFetchImpl });
+    if (capability === 'workstation.github.acquire') return acquireGitHubRepository({ workspaceRoot: this.root, repoUrl: args.repoUrl, revision: args.revision, token: this.githubToken, fetchImpl: this.githubFetchImpl, ...(this.githubSpawnImpl ? { spawnImpl: this.githubSpawnImpl } : {}) });
     if (capability === 'device.files.info') {
       const filename = await this.safePath(args.path);
       const stat = await fs.stat(filename);

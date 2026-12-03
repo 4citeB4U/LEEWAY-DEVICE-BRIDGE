@@ -63,6 +63,11 @@ export const schemas = Object.freeze({
   'device.files.append_binary': z.object({path:z.string().min(1).max(1024),base64:z.string().max(349528),expectedOffset:z.number().int().safe().min(0),expectedSha256:z.string().regex(/^[a-f0-9]{64}$/),expectedChunkSha256:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
   'device.files.move': z.object({ from: z.string().min(1).max(1024), to: z.string().min(1).max(1024), expectedSha256: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
   'device.files.edit': z.object({ path: z.string().min(1).max(1024), oldText: z.string().min(1).max(65536), newText: z.string().max(65536), expectedReplacements: z.number().int().min(1).max(1000), expectedSha256: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
+  // GitHub Workstation source gates. Inspection is read-only; acquisition is
+  // consequential and remains subject to Runtime/Formula/Veritas/owner C3
+  // admission through the existing Bridge.call() path.
+  'workstation.github.inspect': z.object({ repoUrl: z.string().url().max(2048), revision: z.string().min(1).max(128).optional() }).strict(),
+  'workstation.github.acquire': z.object({ repoUrl: z.string().url().max(2048), revision: z.string().min(1).max(128).optional() }).strict(),
   'device.directories.list': z.object({ path: z.string().min(1).max(1024).default('.'), limit: z.number().int().min(1).max(500).default(200) }).strict(),
   'device.directories.page': z.object({path:z.string().min(1).max(1024).default('.'),offset:z.number().int().safe().min(0).default(0),limit:z.number().int().min(1).max(500).default(100),expectedSnapshotSha256:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict(),
   'device.directories.create': z.object({ path: z.string().min(1).max(1024) }).strict(),
