@@ -105,6 +105,7 @@ These are source observations, not installation failures. Neither repository was
 
 - Device Bridge targeted tests: **11 passed, 0 failed**.
 - Device Bridge MCP suite: **183 passed, 0 failed**.
+- Existing Portal suite: **5 passed, 0 failed**; `npm run lint`: pass; `npm run build`: pass (Vite emitted only its existing `__dirname` config-loader warning).
 - `node --check operator/github-workstation.mjs`: pass.
 - `node --check apps/desktop/adapter.mjs`: pass.
 - Adapter integration probe discovered both new capabilities and returned `SOURCE_QUALIFICATION_READY` with `buildState=NOT_BUILT`.
