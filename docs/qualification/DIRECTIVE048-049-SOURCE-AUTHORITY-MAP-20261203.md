@@ -6,6 +6,12 @@
 **Memory authority:** `LOADED`; host contract SHA-256 `7840CAAFC60CE6185A241B56D48D800EFDF02DC33126826C6746DD0D3A3C6F11`.  
 **Mission:** Recover original authorities, connect the existing Tablet/Portal/Runtime surfaces, and qualify the first Creator GitHub Workstation without creating a second control plane.
 
+## PROJECT
+
+**Project:** LeeWay Device Bridge, existing Master Tablet, Portal, Runtime Fabric and Creator-first GitHub Workstation acquisition.  
+**Owning mission:** Directives 048–049 and the existing Tablet application-platform mission (issue #7).  
+**Canonical target:** `LEEWAY-DEVICE-BRIDGE` main `d6e81eb304290f911c03915a268ba16e7e918180`.
+
 ## CURRENT GATE
 
 The first implementation gate is now real GitHub metadata inspection and owner-admitted, source-pinned checkout through the existing Device Bridge desktop adapter. Acquisition is not being represented as build, installation, registration, hosting or production acceptance.
@@ -119,6 +125,22 @@ The source map was reconciled against the current public GitHub revisions listed
 - No Workstation registration, persistent application state, sovereign hosting or independent-survival test has occurred.
 - Portal Zitadel production configuration, Runtime control token, customer provisioning and independent infrastructure remain protected/unverified.
 - Directive V23.3 software authority and Veritas production enrollment remain blocked as previously recorded; this Workstation source gate does not bypass them.
+
+## EVIDENCE STATE
+
+Source and test evidence is preserved in this checkpoint and the committed Device Bridge changes. Live GitHub inspection is source evidence only; no external repository was cloned by this engineering turn.
+
+## CAPABILITY STATE
+
+`GitHub inspection=IMPLEMENTED / TEST QUALIFIED`; `GitHub source acquisition=IMPLEMENTED / TEST QUALIFIED / OWNER-C3 REQUIRED`; `REA=UNBOUND`; `isolated build=UNQUALIFIED`; `Workstation registration=UNBOUND`; `sovereign hosting=UNVERIFIED`; `Creator Tablet acceptance=NOT EXECUTED`; `customer release=BLOCKED`.
+
+## SOURCE REFERENCES
+
+- Device Bridge: `https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE/tree/d6e81eb304290f911c03915a268ba16e7e918180`
+- Tablet: `https://github.com/4citeB4U/LeeWay-Agent-Virtual-Tablet/tree/b70d08ec2c151964bd40d676480d402177341bd6`
+- Continuum: `https://github.com/4citeB4U/LeeWay-Continuum/tree/01743fb9f843efdb89906cb1dcea904a2a6aa296`
+- Runtime Fabric: local inspected checkout under `C:\Users\Leona\OneDrive\Documents\ChatGPT\Leeway GPU\runtime-fabric` and its existing owning repository.
+- Portal: `E:\LeeWay-Work\leeway-portal`, local checkpoints through Directive 045.
 
 ## ACTUAL OUTCOMES
 
