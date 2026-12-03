@@ -114,6 +114,14 @@ These are source observations, not installation failures. Neither repository was
 
 Commit `190b33f` changes only the canonical Device Bridge: protocol schemas, Windows adapter registry, DesktopAdapter routing, the GitHub Workstation source-gate module, its tests and this qualification record. No Portal, Runtime, customer, protected authority or financial state was mutated.
 
+Implementation SHA-256 readback:
+
+- `operator/github-workstation.mjs`: `9BE358FCBFE67F51EFDAC861CC0AB28B3FD85F028AE8AEEEA2BE99FA935C8251`
+- `packages/protocol/index.mjs`: `146E3AFD3AC386BD73918DF8BF2FF669B906EDA5E6DF2F03077FAF56A7498D29`
+- `apps/desktop/adapter.mjs`: `006AC975B33125FFB0F5D82B370C9E70C5F211218600E6412354805AC32097FA`
+- `operator/adapter-registry.json`: `E9C7CAFFD85A7AE19A892C4AA6A715DCF59EC97D38D4AF7BB3CAE35178D138D9`
+- `tests/github-workstation.test.mjs`: `FE94CFE3013D7CC649D1ADD9630364BA067C92781EDCECE02127B934F30F6243`
+
 ## INDEPENDENT VALIDATION
 
 The source map was reconciled against the current public GitHub revisions listed above, the local Portal checkpoints through Directive 045, the actual Runtime route handlers and the actual Tablet checkout at `b70d08ec2c151964bd40d676480d402177341bd6`. Live GitHub API inspection of two existing LeeWay repositories returned their exact revisions and blocked license qualification states.
