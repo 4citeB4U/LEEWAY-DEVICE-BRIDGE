@@ -94,7 +94,7 @@ export class PhysicalAndroidAdapter {
           hardware: trimOrUnavailable(props["ro.hardware"]),
           soc: trimOrUnavailable(props["ro.soc.model"] || props["ro.board.platform"]),
           androidVersion: trimOrUnavailable(props["ro.build.version.release"]),
-          sdkLevel: Number.isFinite(Number(props["ro.build.version.sdk"])) ? Number(props["ro.build.version.sdk"]) : null,
+          sdkLevel: /^\d+$/.test(props["ro.build.version.sdk"] || '') ? Number(props["ro.build.version.sdk"]) : null,
         },
         relationships: [],
         unavailable: ["packageIdentity", "connectorPinout", "electricalSpecifications", "physicalPlacement", "thermalSensors"],
