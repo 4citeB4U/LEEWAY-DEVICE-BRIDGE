@@ -31,8 +31,9 @@ Authority: Existing Device Bridge adapters and Runtime admission; no new authori
 | `packages/protocol/index.mjs` | `A86A095129AC62DD4F112ACC7DD67F0251E2A9EB37E55D69931048932F0A4672` |
 | `apps/desktop/mcp-server.mjs` | `777EBAAD3AA1E9E34F0A3574097CC90E60E694226B317F5A392E0F43F3F97EE8` |
 | `tests/physical-hardware-inventory.test.mjs` | `CD548C79DADFE50A9024400B6BC3FC6338247D975DFF8573EDC594AAEB28A36C` |
+| `operator/adapter-registry.json` | `964793985C73DE35ABE39416969FAB57427E2555815FA05C7053032AA5549170` |
 
-**Checkpoint** — This document records the adapter qualification. The canonical Tablet continuity checkpoint was updated separately with the same source hashes and live observation.
+**Checkpoint** — This document records the adapter qualification. The canonical Tablet continuity checkpoint was updated separately with the same source hashes and live observation. Source retention commits are `5798facafc04412b2fe202f9a6a11c6acbdc4da6` and `f1f272a158f563ca039afb328f76cb483bdd140b`.
 
 **Continue** — The next gate is owner-controlled deployment/rebind of the existing relay repair and authenticated Runtime admission for `device.hardware.inventory`. Android, Apple native iOS, Linux physical, GPU LUID mapping, thermal/power/PCIe topology, browser native host, Veritas and Receipt Authority remain unqualified until their original providers return current evidence.
 
