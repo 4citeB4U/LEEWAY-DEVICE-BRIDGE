@@ -28,6 +28,11 @@
           "state": "VERIFIED",
           "requiresHumanConsent": false
         },
+        "device.hardware.inventory": {
+          "state": "AVAILABLE",
+          "requiresHumanConsent": false,
+          "notes": "Read-only ADB getprop observation; package identity, pinout and physical placement remain unavailable."
+        },
         "device.files.read": {
           "state": "AVAILABLE",
           "requiresHumanConsent": true
@@ -99,6 +104,11 @@
         "device.info": {
           "state": "SUPPORTED",
           "requiresHumanConsent": false
+        },
+        "device.hardware.inventory": {
+          "state": "SUPPORTED",
+          "requiresHumanConsent": false,
+          "notes": "Windows-host Apple USB PnP observation only; native iOS inventory is not claimed."
         },
         "device.files.read": {
           "state": "SUPPORTED",
@@ -197,6 +207,11 @@
           "requiresHumanConsent": false,
           "notes": "Read-only host identity observation; no configured desktop name or registry row can promote identityVerified."
         },
+        "device.hardware.inventory": {
+          "state": "SUPPORTED",
+          "requiresHumanConsent": false,
+          "notes": "Owner-passport-bound Windows CIM metadata; physical topology and package/pinout data remain unavailable."
+        },
         "device.directories.list": {
           "state": "SUPPORTED",
           "requiresHumanConsent": false,
@@ -268,7 +283,7 @@
       "adapterId": "leeway.operator.linux",
       "platform": "linux",
       "version": "0.1.0",
-      "implementationStatus": "PROPOSED",
+      "implementationStatus": "PARTIAL",
       "authorityBoundary": "Current Unix user plus desktop-session authorization; sandboxed applications use XDG portals; elevated operations require legitimate policy authorization.",
       "nativeMechanisms": [
         "AT-SPI",
@@ -277,6 +292,21 @@
         "systemd user services"
       ],
       "capabilities": {
+        "device.health": {
+          "state": "SUPPORTED",
+          "requiresHumanConsent": false,
+          "notes": "Owner-bound machine-id with read-only sysfs/proc observation."
+        },
+        "device.info": {
+          "state": "SUPPORTED",
+          "requiresHumanConsent": false,
+          "notes": "Read-only DMI identity; missing fields remain UNAVAILABLE."
+        },
+        "device.hardware.inventory": {
+          "state": "SUPPORTED",
+          "requiresHumanConsent": false,
+          "notes": "Owner-bound sysfs/proc metadata; package, pinout, thermal and PCIe topology are not claimed."
+        },
         "device.files.read": {
           "state": "SUPPORTED",
           "requiresHumanConsent": false
@@ -302,8 +332,8 @@
           "requiresHumanConsent": true
         }
       },
-      "evidenceState": "PROPOSED",
-      "implementationPath": null,
+      "evidenceState": "UNVERIFIED",
+      "implementationPath": "operator/physical-adapters.mjs",
       "documentation": "docs/DEVICE-OPERATOR.md"
     }
   ],
