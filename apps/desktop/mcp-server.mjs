@@ -14,7 +14,7 @@ import {
 } from '../../packages/protocol/operating-contract.mjs';
 import { RelayAdapter } from '../../packages/agent-relay/index.mjs';
 import { DesktopAdapter } from './adapter.mjs';
-import { PhysicalAndroidAdapter, PhysicalAppleAdapter } from '../../operator/physical-adapters.mjs';
+import { PhysicalAndroidAdapter, PhysicalAppleAdapter, PhysicalLinuxAdapter } from '../../operator/physical-adapters.mjs';
 import { createC3AdmissionBinding } from '../../operator/c3-admission-binding.mjs';
 import {
   requireHostInjectedC3Composition,
@@ -148,7 +148,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     Object.keys(schemas).filter(name => !name.startsWith('vision.') || boundVisionClientId !== null);
   for (const capability of selectedCapabilities) {
     const schema = schemas[capability];
-    if (!schema || (discoveryOnly && !['device.health', 'device.info', 'device.directories.list', 'device.files.read', 'model.hub.catalog'].includes(capability)))
+    if (!schema || (discoveryOnly && !['device.health', 'device.info', 'device.hardware.inventory', 'device.directories.list', 'device.files.read', 'model.hub.catalog'].includes(capability)))
       throw new Error('DISCOVERY_READ_ONLY_CAPABILITY_DENIED');
     server.registerTool(capability.replaceAll('.', '_'), {
       description: `Invoke ${capability} on an explicitly granted device. Availability is checked for each call; unsupported platforms fail closed.`,
@@ -178,7 +178,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
 }
 
 const deviceSchema = z.object({
-  id: z.string().min(1).max(128), type: z.enum(['desktop', 'relay', 'physical-android', 'physical-apple']),
+  id: z.string().min(1).max(128), type: z.enum(['desktop', 'relay', 'physical-linux', 'physical-android', 'physical-apple']),
   grants: z.array(z.enum(Object.keys(schemas))).max(Object.keys(schemas).length),
   // Platform names are resolved against the owner-controlled adapter registry.
   // Do not bake a finite OS list or an implicit desktop default into this contract.
@@ -194,7 +194,9 @@ const deviceSchema = z.object({
   hardwareId: z.string().regex(/^[0-9a-fA-F]{16,64}$/).optional(),
 }).strict().superRefine((device, context) => {
   const invalid = (message) => context.addIssue({ code: 'custom', message });
-  if (device.type === 'physical-android') {
+  if (device.type === 'physical-linux') {
+    if (device.platform !== 'linux' || !device.hardwareId || device.serial || device.url || device.workspace || device.tokenEnv) invalid('LINUX_MACHINE_ID_REQUIRED');
+  } else if (device.type === 'physical-android') {
     if (device.platform !== 'android' || !device.serial || device.hardwareId || device.url || device.workspace || device.tokenEnv) invalid('ANDROID_USB_EXPLICIT_IDENTITY_REQUIRED');
   } else if (device.type === 'physical-apple') {
     if (device.platform !== 'ios' || !device.hardwareId || device.serial || device.url || device.workspace || device.tokenEnv) invalid('APPLE_USB_EXPLICIT_IDENTITY_REQUIRED');
@@ -244,6 +246,8 @@ export async function createConfiguredBridge(configPath, runtimeInput = null) {
         skillsRoot: d.skillsRoot ? path.resolve(base, d.skillsRoot) : null,
         voiceEndpoint: d.voiceEndpoint || null, receiptPath, visionProvider: visionProviders.get(d.id) ?? null
       });
+    } else if (d.type === 'physical-linux') {
+      adapter = new PhysicalLinuxAdapter({ machineId: d.hardwareId });
     } else if (d.type === 'physical-android') {
       adapter = new PhysicalAndroidAdapter({ serial: d.serial });
     } else if (d.type === 'physical-apple') {

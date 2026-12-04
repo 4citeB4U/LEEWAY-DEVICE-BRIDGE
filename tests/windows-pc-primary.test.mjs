@@ -105,7 +105,7 @@ test('Windows host probe is read-only and rejects incomplete identity evidence',
 
 test('owner-signed pc-primary observation produces identityVerified and trusted registry state', async () => {
   const adapter = verifiedAdapter();
-  assert.deepEqual(await adapter.discover(), ['device.health', 'device.info']);
+  assert.deepEqual(await adapter.discover(), ['device.health', 'device.info', 'device.hardware.inventory']);
   const info = await adapter.execute('device.info');
   assert.equal(info.identityVerified, true);
   assert.equal(info.registrationState, 'TRUSTED_REGISTRY_READ');

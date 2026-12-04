@@ -51,8 +51,8 @@ test('two physical USB phones are distinct canonical Bridge devices with only su
     assert.deepEqual([...bridge.devices.keys()], ['fold6-usb-test', 'iphone-usb-test']);
     const android = await bridge.discover('fold6-usb-test');
     const apple = await bridge.discover('iphone-usb-test');
-    assert.deepEqual(android.capabilities.map(x => x.name), ['device.health', 'device.info', 'device.apps.list']);
-    assert.deepEqual(apple.capabilities.map(x => x.name), ['device.health', 'device.info']);
+    assert.deepEqual(android.capabilities.map(x => x.name), ['device.health', 'device.info', 'device.hardware.inventory', 'device.apps.list']);
+    assert.deepEqual(apple.capabilities.map(x => x.name), ['device.health', 'device.info', 'device.hardware.inventory']);
     assert.equal(android.capabilities.every(x => x.verified === false), true);
     assert.equal(apple.capabilities.every(x => x.verified === false), true);
     const deniedAndroid = await bridge.call('fold6-usb-test', 'device.info', {});

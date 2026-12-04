@@ -123,6 +123,51 @@ export async function readWindowsHostIdentity({
   return normalizeWindowsHostIdentity(parsed);
 }
 
+const WINDOWS_HARDWARE_PROBE = String.raw`
+$processor = Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed
+$memory = Get-CimInstance Win32_PhysicalMemory -ErrorAction Stop | Select-Object Manufacturer, PartNumber, Capacity, Speed, DeviceLocator
+$graphics = Get-CimInstance Win32_VideoController -ErrorAction Stop | Select-Object Name, AdapterCompatibility, DriverVersion, AdapterRAM, PNPDeviceID
+$disks = Get-CimInstance Win32_DiskDrive -ErrorAction Stop | Select-Object Model, Manufacturer, InterfaceType, MediaType, Size, SerialNumber, PNPDeviceID
+$board = Get-CimInstance Win32_BaseBoard -ErrorAction Stop | Select-Object Manufacturer, Product, Version, SerialNumber
+$network = Get-CimInstance Win32_NetworkAdapter -ErrorAction Stop | Where-Object {$_.PhysicalAdapter -eq $true} | Select-Object Name, Manufacturer, AdapterType, MACAddress, PNPDeviceID
+$usb = Get-CimInstance Win32_USBController -ErrorAction Stop | Select-Object Name, Manufacturer, PNPDeviceID
+[pscustomobject]@{ processor=$processor; memory=$memory; graphics=$graphics; storage=$disks; motherboard=$board; network=$network; usb=$usb } | ConvertTo-Json -Compress -Depth 6
+`;
+
+/** Read-only OS hardware inventory; does not establish physical topology or manufacturer certification. */
+export async function readWindowsHardwareInventory({
+  commandRunner = execFileAsync,
+  hostPlatform = process.platform,
+  timeoutMs = 30000,
+} = {}) {
+  if (hostPlatform !== 'win32') throw new Error('WINDOWS_HOST_REQUIRED');
+  let response;
+  try {
+    response = await commandRunner('powershell.exe', [
+      '-NoProfile', '-NonInteractive', '-Command', WINDOWS_HARDWARE_PROBE,
+    ], { timeout: timeoutMs, windowsHide: true });
+  } catch {
+    throw new Error('WINDOWS_HARDWARE_INVENTORY_PROBE_FAILED');
+  }
+  try {
+    const value = JSON.parse(normalized(response?.stdout));
+    return {
+      source: 'WINDOWS_CIM_READONLY',
+      classification: 'OS_REPORTED_METADATA',
+      processor: Array.isArray(value.processor) ? value.processor : (value.processor ? [value.processor] : []),
+      memory: Array.isArray(value.memory) ? value.memory : (value.memory ? [value.memory] : []),
+      graphics: Array.isArray(value.graphics) ? value.graphics : (value.graphics ? [value.graphics] : []),
+      storage: Array.isArray(value.storage) ? value.storage : (value.storage ? [value.storage] : []),
+      motherboard: Array.isArray(value.motherboard) ? value.motherboard : (value.motherboard ? [value.motherboard] : []),
+      network: Array.isArray(value.network) ? value.network : (value.network ? [value.network] : []),
+      usb: Array.isArray(value.usb) ? value.usb : (value.usb ? [value.usb] : []),
+      unavailable: ['packageIdentity', 'connectorPinout', 'electricalSpecifications', 'physicalPlacement', 'pciTopology', 'thermalSensors'],
+    };
+  } catch {
+    throw new Error('WINDOWS_HARDWARE_INVENTORY_OUTPUT_INVALID');
+  }
+}
+
 function passportBody(passport) {
   const { signature, ...body } = passport ?? {};
   return body;
@@ -244,6 +289,7 @@ export class WindowsPcPrimaryAdapter {
     deviceId = passport?.deviceId,
     hostPlatform = process.platform,
     probe = readWindowsHostIdentity,
+    inventoryProbe = readWindowsHardwareInventory,
     clock = Date.now,
     timeoutMs = 15000,
   } = {}) {
@@ -258,16 +304,17 @@ export class WindowsPcPrimaryAdapter {
     this.deviceId = deviceId;
     this.hostPlatform = hostPlatform;
     this.probe = probe;
+    this.inventoryProbe = inventoryProbe;
     this.clock = clock;
     this.timeoutMs = timeoutMs;
   }
 
   async discover() {
-    return ['device.health', 'device.info'];
+    return ['device.health', 'device.info', 'device.hardware.inventory'];
   }
 
   async execute(capability) {
-    if (!['device.health', 'device.info'].includes(capability)) {
+    if (!['device.health', 'device.info', 'device.hardware.inventory'].includes(capability)) {
       throw new Error('CAPABILITY_UNAVAILABLE');
     }
     const observed = await this.probe({ hostPlatform: this.hostPlatform, timeoutMs: this.timeoutMs });
@@ -300,6 +347,10 @@ export class WindowsPcPrimaryAdapter {
       observedAt: verification.verifiedAt,
       readOnly: true,
     };
+    if (capability === 'device.hardware.inventory') {
+      const inventory = await this.inventoryProbe({ hostPlatform: this.hostPlatform, timeoutMs: this.timeoutMs });
+      return { ...base, inventory, readOnly: true };
+    }
     return capability === 'device.health'
       ? { ...base, status: 'ONLINE' }
       : base;

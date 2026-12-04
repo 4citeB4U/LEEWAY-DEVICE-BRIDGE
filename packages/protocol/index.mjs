@@ -17,6 +17,9 @@ const coordinate = z.number().finite().min(0).max(32768);
 export const schemas = Object.freeze({
   'device.health': empty,
   'device.info': empty,
+  // Read-only platform adapter inventory. Results are observations, not
+  // manufacturer proof, physical geometry, Formula authority, or Veritas.
+  'device.hardware.inventory': empty,
   // Two-PC transfer operations are deliberately separate from the raw
   // workspace file capabilities. Stage one is Continuum-only; materializing
   // bytes to a Windows workspace requires an explicit owner request.
