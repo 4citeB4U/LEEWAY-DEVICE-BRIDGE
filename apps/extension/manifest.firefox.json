@@ -4,8 +4,22 @@
   "short_name": "LeeWay Bridge",
   "version": "0.2.0",
   "description": "An owner-initiated browser interface to the existing LeeWay Device Bridge. Requires an enrolled native host.",
-  "action": { "default_title": "Open LeeWay Agent Tablet" },
-  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "action": {
+    "default_title": "Open LeeWay Agent Tablet",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["activeTab", "scripting", "nativeMessaging", "tabs", "bookmarks", "clipboardWrite", "storage"],
   "background": { "scripts": ["browser-polyfill.js", "background.js"] },
   "browser_specific_settings": {
     "gecko": {

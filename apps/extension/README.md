@@ -13,7 +13,7 @@ LICENSE = Existing repository terms; no new license asserted.
 -->
 # LeeWay Sovereign Device Bridge — Extension Manifesto V2 adapter
 
-This is a **browser client of the existing LeeWay Device Bridge**, not a second Runtime, Formula, identity issuer, Device Bridge, Digital Brain, Diagnostics, Veritas or receipt service. Source design is browser-agnostic where possible; installations and device execution are not yet qualified.
+This is a **browser client of the existing LeeWay Device Bridge**, not a second Runtime, Formula, identity issuer, Device Bridge, Digital Brain, Diagnostics, Veritas or receipt service. The portable MV3 adapter is shared by Chromium browsers; native-host installation and each browser profile remain separate qualification gates.
 
 ## Entry and consent
 
@@ -24,11 +24,14 @@ Select text on a page, then click **Share selected text**. An 8192-character max
 ## Distribution
 
 - Chromium desktop (Chrome/Edge): package `manifest.json` and the five `.js` files plus `README.md`. This is a **Manifest V3 extension**, implementing the product's **Manifesto V2** requirements.
+- Branding: `icons/icon16.png`, `icons/icon32.png`, `icons/icon48.png`, and `icons/icon128.png` are deterministic browser-size derivatives of the Creator-provided LeeWay emblem. They are presentation assets only and do not change execution authority.
+- Browser operations use one owner-approved browser-session lease rather than a prompt for every action. The visible tablet approves a bounded 12-hour session, persisted in `storage.local`, covering navigation, bookmark, visible-element click, bounded selector text read, viewport scroll, new-tab open, page copy, or visible screenshot. The tablet exposes an explicit revoke control; expiry, extension reinstall, or revocation removes the lease. No action is monitored or repeated in the background. Remote debugging permission is intentionally not enabled; the extension uses the browser's governed APIs and existing Device Bridge authority.
+- The lease is recoverable metadata only. Approval is admitted only after the authenticated native handshake binds the owner subject, tenant, browser instance and authorized device. Scope is intersected with the fixed browser-action set; copied or edited metadata cannot add native capabilities. Every operation carries a bounded operation ID, durable replay rejection, and a shared four-operation concurrency limit at this adapter boundary. Formula/Runtime admission remains authoritative upstream; website content and generated instructions cannot grant permissions.
 - Firefox desktop: package the same JavaScript but rename `manifest.firefox.json` to `manifest.json` in the Firefox artifact; Firefox platform review and native-host registration are still required.
 - Safari/iOS: WebExtension packaging requires a native Apple Xcode container, Apple entitlements, and applicable platform restrictions. A Chromium zip is not a signed IPA or Safari release. iPhone browser-wide native control is not asserted.
 - Browsers that support only userscripts: `userscript-bridge.user.js` copies selected text after a direct click; it **does not** authenticate to or execute on Device Bridge.
 
-`org.leeway.device_bridge` is a proposed native-host registration identifier. The host installer, platform manifests, signing, authority-bound hello-ack and native-host registration are **not included** here and must be integrated with the approved LeeWay Node installer rather than being faked in JavaScript. Service workers are event-driven; persistent background execution or local mesh sockets are **not** asserted. An authenticated, host-bound WebSocket adapter may be added when the real native host and original durable routing are qualified; avoid blindly using an unauthenticated `ws://127.0.0.1` port.
+`org.leeway.device_bridge` is the canonical native-host registration identifier. The checked-in host adapter and installer register the host only for explicitly supplied extension IDs and route owner authentication through the existing local LeeWay gateway. Service workers are event-driven; persistent background execution or local mesh sockets are **not** asserted. An authenticated, host-bound WebSocket adapter may be added when the real native host and original durable routing are qualified; avoid blindly using an unauthenticated `ws://127.0.0.1` port.
 
 ## Source and device gates
 

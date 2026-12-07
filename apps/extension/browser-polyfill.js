@@ -15,6 +15,7 @@ LICENSE = Existing repository terms; no new license asserted.
   const VERSION = 2;
   const HOST = 'org.leeway.device_bridge'; // Distribution-specific native host registration, not a permission grant.
   const MAX_SELECTION = 8192;
+  const MAX_PAGE_TEXT = 262144;
   const MAX_TITLE = 256;
   const MAX_URL = 2048;
   const api = scope.browser || scope.chrome || null;
@@ -32,19 +33,33 @@ LICENSE = Existing repository terms; no new license asserted.
     if (!validString(selection, MAX_SELECTION)) throw new Error('SELECTION_REQUIRED_OR_TOO_LONG');
     return { href, title, selection };
   }
+  function browserUrl(href) {
+    if (!validString(href, MAX_URL) || !allowedPage(href)) throw new Error('BROWSER_URL_REJECTED');
+    return href;
+  }
+  function bookmark(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('BOOKMARK_PAYLOAD_INVALID');
+    const url = browserUrl(value.url);
+    if (value.title !== undefined && (typeof value.title !== 'string' || value.title.length > MAX_TITLE)) throw new Error('BOOKMARK_TITLE_REJECTED');
+    const title = value.title || '';
+    return { url, title };
+  }
   function validateHelloAck(message) {
     if (!message || message.type !== 'leeway.extension.hello-ack' || message.version !== VERSION ||
         message.authenticated !== true || !validString(message.sessionId, 128) ||
         !Array.isArray(message.capabilities) || !message.capabilities.includes('page.excerpt.submit')) {
       throw new Error('NATIVE_AUTHENTICATION_NOT_QUALIFIED');
     }
-    return { sessionId: message.sessionId, capabilities: message.capabilities.filter(x => validString(x, 128)) };
+    return { sessionId: message.sessionId, capabilities: message.capabilities.filter(x => validString(x, 128)),
+      ownerSubject: message.ownerSubject, tenantId: message.tenantId,
+      browserInstanceId: message.browserInstanceId, deviceId: message.deviceId };
   }
   function call(path, ...args) {
     if (!api) return Promise.reject(new Error('BROWSER_API_UNAVAILABLE'));
-    const [area, method] = path.split('.');
-    if (typeof api[area]?.[method] !== 'function') return Promise.reject(new Error('BROWSER_METHOD_UNAVAILABLE'));
-    const fn = api[area][method].bind(api[area]);
+    const parts = path.split('.'); const method = parts.pop();
+    let owner = api; for (const part of parts) owner = owner?.[part];
+    if (typeof owner?.[method] !== 'function') return Promise.reject(new Error('BROWSER_METHOD_UNAVAILABLE'));
+    const fn = owner[method].bind(owner);
     if (native) return Promise.resolve().then(() => fn(...args));
     return new Promise((resolve, reject) => {
       try {
@@ -56,7 +71,7 @@ LICENSE = Existing repository terms; no new license asserted.
       } catch (error) { reject(error); }
     });
   }
-  const contract = Object.freeze({ VERSION, HOST, MAX_SELECTION, api, allowedPage, pageExcerpt, validateHelloAck, call });
+  const contract = Object.freeze({ VERSION, HOST, MAX_SELECTION, MAX_PAGE_TEXT, MAX_TITLE, MAX_URL, api, allowedPage, browserUrl, bookmark, pageExcerpt, validateHelloAck, call });
   scope.LeewayExtensionV2 = contract;
   if (typeof module !== 'undefined' && module.exports) module.exports = contract;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -26,7 +26,9 @@ const B=sandbox.LeewayExtensionV2;
 for (const file of ['manifest.json','manifest.firefox.json']) test(`${file}: bounded MV3 permissions`,()=>{
   const m=manifest(file);
   assert.equal(m.manifest_version,3);assert.equal(m.version,'0.2.0');
-  assert.deepEqual(m.permissions.sort(),['activeTab','nativeMessaging','scripting'].sort());
+  assert.deepEqual(m.permissions.sort(),['activeTab','bookmarks','clipboardWrite','nativeMessaging','scripting','storage','tabs'].sort());
+  assert.deepEqual(m.icons,{16:'icons/icon16.png',32:'icons/icon32.png',48:'icons/icon48.png',128:'icons/icon128.png'});
+  assert.deepEqual(m.action.default_icon,m.icons);
   assert.equal(m.content_scripts,undefined);assert.equal(m.host_permissions,undefined);
   assert.ok(m.background?.service_worker||m.background?.scripts);
 });
@@ -44,6 +46,14 @@ test('selection requires explicit bounded content',()=>{
     {href:'https://user:pass@x.test',title:'',selection:'foo'},
     {href:'javascript:alert(1)',title:'',selection:'foo'}
   ]) assert.throws(()=>B.pageExcerpt(payload));
+});
+test('browser operations validate destinations and remain bounded',()=>{
+  assert.equal(B.browserUrl('https://example.com/path'),'https://example.com/path');
+  const mark=B.bookmark({url:'https://example.com',title:'Example'});
+  assert.equal(mark.url,'https://example.com'); assert.equal(mark.title,'Example');
+  for(const value of ['javascript:alert(1)','file:///private','https://user:pass@example.com']) assert.throws(()=>B.browserUrl(value));
+  assert.throws(()=>B.bookmark({url:'https://example.com',title:'x'.repeat(257)}));
+  assert.equal(B.MAX_PAGE_TEXT,262144);
 });
 test('native hello requires authenticated v2 and capability',()=>{
   const correct={type:'leeway.extension.hello-ack',version:2,authenticated:true,sessionId:'enrolled-session',capabilities:['page.excerpt.submit']};
@@ -65,6 +75,7 @@ test('authorizedSender binds sender extension ID and tab origin',()=>{
   const api={runtime:{id:'test-extension-id',onMessage:{addListener:fn=>listeners.message=fn}},action:{onClicked:{addListener:fn=>listeners.click=fn}}};
   const context={URL,crypto:{randomUUID:()=> 'id'},chrome:api,setTimeout,clearTimeout,console};context.globalThis=context;
   vm.runInNewContext(source,context);
+  vm.runInNewContext(js('session-security.js'),context);
   vm.runInNewContext(js('background.js'),context);
   const f=context.LeewayExtensionBackground.authorizedSender;
   assert.equal(f({id:'test-extension-id',tab:{url:'https://example.org/a'}},{href:'https://example.org/b'}),true);
@@ -90,7 +101,7 @@ test('native host exchange: correlated acknowledgement is not Veritas',async()=>
   const r={};
   const api={runtime:{id:'ext-id',onMessage:{addListener:f=>r.message=f},connectNative:()=>port},action:{onClicked:{addListener:f=>r.clicked=f}}};
   const c={URL,crypto:{randomUUID:()=> 'request-42'},chrome:api,setTimeout,clearTimeout,console,queueMicrotask}; c.globalThis=c;
-  vm.runInNewContext(source,c); vm.runInNewContext(js('background.js'),c);
+  vm.runInNewContext(source,c); vm.runInNewContext(js('session-security.js'),c); vm.runInNewContext(js('background.js'),c);
   const sender={id:'ext-id',tab:{url:'https://example.org/a'}};
   const call=(type,payload)=>new Promise(resolve=>{r.message({type,payload},sender,resolve)});
   const auth=await call('LEEWAY_V2_CONNECT');
@@ -108,7 +119,7 @@ test('native host denies unqualified hello',async()=>{
   const port={onMessage:{addListener:f=>handlers.msg=f},onDisconnect:{addListener:f=>handlers.dis=f},postMessage(){queueMicrotask(()=>handlers.msg({type:'leeway.extension.hello-ack',version:2,authenticated:false,sessionId:'x',capabilities:['page.excerpt.submit']}));},disconnect(){}};
   const r={};const api={runtime:{id:'ext-id',onMessage:{addListener:f=>r.msg=f},connectNative:()=>port},action:{onClicked:{addListener(){}}}};
   const c={URL,crypto:{randomUUID:()=> 'req'},chrome:api,setTimeout,clearTimeout,queueMicrotask,console};c.globalThis=c;
-  vm.runInNewContext(source,c);vm.runInNewContext(js('background.js'),c);
+  vm.runInNewContext(source,c);vm.runInNewContext(js('session-security.js'),c);vm.runInNewContext(js('background.js'),c);
   const denied=await new Promise(resolve=>r.msg({type:'LEEWAY_V2_CONNECT'},{id:'ext-id',tab:{url:'https://example.org'}},resolve));
   assert.equal(denied.ok,false);
   assert.match(denied.error,/NATIVE_AUTHENTICATION_NOT_QUALIFIED/);

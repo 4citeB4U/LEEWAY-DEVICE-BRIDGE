@@ -15,12 +15,20 @@ on:
     paths:
       - 'apps/extension/**'
       - 'tests/extension-v2.test.mjs'
+      - 'tests/browser-actions-v2.test.mjs'
+      - 'tests/native-host-v2.test.mjs'
+      - 'tests/session-security-v2.test.mjs'
+      - 'tests/release-integrity-v2.test.mjs'
       - 'scripts/package-extension-v2.py'
       - '.github/workflows/extension-v2-source.yml'
   push:
     paths:
       - 'apps/extension/**'
       - 'tests/extension-v2.test.mjs'
+      - 'tests/browser-actions-v2.test.mjs'
+      - 'tests/native-host-v2.test.mjs'
+      - 'tests/session-security-v2.test.mjs'
+      - 'tests/release-integrity-v2.test.mjs'
       - 'scripts/package-extension-v2.py'
       - '.github/workflows/extension-v2-source.yml'
 permissions:
@@ -41,12 +49,16 @@ jobs:
         run: |
           for f in apps/extension/*.js; do node --check "$f"; done
           node --check tests/extension-v2.test.mjs
-      - name: Boundaries and negative tests
-        run: node --test tests/extension-v2.test.mjs
+          node --check tests/session-security-v2.test.mjs
+          node --check tests/release-integrity-v2.test.mjs
       - name: Produce unsigned browser packages
         run: python scripts/package-extension-v2.py
+      - name: Boundaries and negative tests
+        run: node --test tests/extension-v2.test.mjs tests/browser-actions-v2.test.mjs tests/native-host-v2.test.mjs tests/session-security-v2.test.mjs tests/release-integrity-v2.test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: extension-v2-unsigned-source
-          path: dist/*unsigned.zip
+          path: |
+            dist/*unsigned.zip
+            dist/*SHA256SUMS.json
           if-no-files-found: error
