@@ -395,3 +395,10 @@ Read-only Zitadel follow-up, 2026-12-07T01:39:35-06:00: Existing app `Gemini Lee
 - **RESOURCE RULE:** Each consumer request requires its own authenticated subject, Formula decision, bounded LDWMD lease, model/tokenizer/request binding, Continuum session, and independent verification. Shared model weights may be resident only as an admitted immutable resource; KV state, activations, receipts, replay state, and output evidence remain request- and tenant-isolated.
 - **CONCURRENCY:** “Use all models at once” means bounded concurrent admission across eligible consumers and models, not ungoverned parallel processes. Aggregate memory, GPU command capacity, temporary allocation, release, fairness, and recovery must be measured before production admission.
 - **STATUS:** This is a governing scope requirement, not evidence of current multi-model execution. No concurrent neural workload, Machine Consciousness inference, or production dispatch was performed in this turn.
+
+### 2026-12-07T22:08:00-06:00 — System-wide trainer and coach scope
+
+- **ROLE:** The design/helper models are workforce trainers and coaches for the entire LeeWay system. They may teach workers how to perform drawing, painting, video, audio, vision, coding, operational, and other approved capabilities.
+- **WORKER BUILDING:** Training outputs are reusable capability evidence for constructing and improving workers across the ecosystem, not a private Agent Lee dependency. Workers return to their assigned roles after coaching; the trainer capability remains available to authorized system consumers.
+- **GOVERNANCE:** A lesson, generated artifact, evaluation, or agent instruction never manufactures authority. Formula decisions, authenticated Runtime admission, bounded LDWMD resources, Continuum evidence, Veritas, Receipt Authority, and Learning Ledger admission remain required for executable or durable outcomes.
+- **LEARNING BOUNDARY:** The system may learn from verified training outcomes, failures, and regression tests only after independent qualification. No self-modifying production worker, hidden capability expansion, or unreceipted skill promotion is implied by this scope.
