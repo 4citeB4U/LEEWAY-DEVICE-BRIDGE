@@ -132,7 +132,9 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       title: 'Authorize LeeWay computer control',
       description: 'Request the existing device.bridge.execute permission from the owner. This tool performs no computer action.',
       inputSchema: {},
-      _meta: { securitySchemes: [{ type: 'oauth2', scopes: ['device.bridge.execute'] }] },
+      // Calling this safe authorization-request tool needs only the existing
+      // read grant. Its result challenges for the stronger execute grant.
+      _meta: { securitySchemes: [{ type: 'oauth2', scopes: ['device.bridge.read'] }] },
     }, async () => ({
       isError: true,
       content: [{ type: 'text', text: 'Owner authorization for device.bridge.execute is required before computer control.' }],
