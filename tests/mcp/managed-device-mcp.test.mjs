@@ -59,10 +59,17 @@ test('managed startup refuses unconfigured owner/issuer/resource/hostname/port a
   ['LEEWAY_MCP_AUTH_ISSUER','https://user:pass@issuer.example.test'],
   ['LEEWAY_MCP_AUDIENCE','https://leeway-public.example.test/api/mcp'],
   ['LEEWAY_MANAGED_DEVICE_BRIDGE_URL','https://leeway-native.example.test/mcp?debug=1'],
-  ['LEEWAY_MANAGED_DEVICE_BRIDGE_URL','https://leeway-public.example.test/mcp'],
   ['LEEWAY_MANAGED_DEVICE_BRIDGE_URL','https://issuer.example.test/mcp'],
   ['LEEWAY_MCP_OWNER_SUB','x'],
  ])assert.throws(()=>resolveManagedDeviceMcpConfig({...base,[key]:value}),/MANAGED_BRIDGE_/,key);
+});
+
+test('managed public MCP URL may be its own protected resource identity',()=>{
+ const endpoint='https://leeway-native.example.test/mcp';
+ const c=resolveManagedDeviceMcpConfig({...base,LEEWAY_MCP_AUDIENCE:endpoint});
+ assert.equal(c.resource,endpoint);
+ assert.equal(c.publicUrl,endpoint);
+ assert.equal(c.allowedHost,'leeway-native.example.test');
 });
 
 test('managed startup rejects token audience poisoning and cannot opt in to execution',()=>{

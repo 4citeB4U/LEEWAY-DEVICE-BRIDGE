@@ -50,8 +50,11 @@ export function resolveManagedDeviceMcpConfig(env = process.env) {
   }
   if (!/^[0-9]{4,5}$/.test(portValue) || Number(portValue)<1024 ||
       Number(portValue)>65535) throw Error('MANAGED_BRIDGE_PORT_INVALID');
-  if (publicUrl.origin === resource.origin ||
-      publicUrl.origin === issuer.origin) throw Error('MANAGED_BRIDGE_ROUTE_LOOP_DENIED');
+  // The protected resource may be this managed endpoint. It is an OAuth
+  // identifier, not a network upstream; rejecting it forces clients to use a
+  // different host as the resource identity. Only issuer/upstream loops are
+  // forbidden here.
+  if (publicUrl.origin === issuer.origin) throw Error('MANAGED_BRIDGE_ROUTE_LOOP_DENIED');
   if (upstream && (upstream.origin === publicUrl.origin || upstream.origin === issuer.origin)) {
     throw Error('MANAGED_BRIDGE_ROUTE_LOOP_DENIED');
   }
