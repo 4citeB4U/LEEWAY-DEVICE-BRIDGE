@@ -140,6 +140,7 @@ export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalTh
     }
     const readTools=new Set([
       'leeway_operating_contract','bridge_devices','bridge_capabilities',
+      'bridge_request_execute',
       'device_health','device_info','device_directories_list','device_files_read',
     ]);
     if(body.json?.method==='tools/call' &&
@@ -149,7 +150,8 @@ export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalTh
       return;
     }
     const useControlPlane=body.json?.method!=='tools/call' ||
-      body.json?.params?.name==='leeway_operating_contract';
+      body.json?.params?.name==='leeway_operating_contract' ||
+      body.json?.params?.name==='bridge_request_execute';
     const controlPlane=()=>{
       req.body=body.json;
       return fallbackHandler(req,res);

@@ -60,6 +60,11 @@ test('managed control plane stays local while authenticated device calls use the
   assert.equal((await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer read'},body:deviceBody})).status,200);
   assert.equal(forwarded[0].authorization,'Bearer read');
   assert.equal(forwarded[0].url,env.LEEWAY_MANAGED_DEVICE_UPSTREAM);
+  const upgradeBody=JSON.stringify({jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'bridge_request_execute',arguments:{}}});
+  const upgrade=await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer read'},body:upgradeBody});
+  assert.equal(upgrade.status,200);
+  assert.equal(local.at(-1).params.name,'bridge_request_execute');
+  assert.equal(forwarded.length,1);
   const executeBody=JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'device_process_execute',arguments:{deviceId:'pc-primary',command:'true'}}});
   const readExecution=await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer read'},body:executeBody});
   assert.equal(readExecution.status,403);
