@@ -108,7 +108,7 @@ function hasTrustedDeviceRegistration(deviceRegistry, bridge, deviceId) {
   }) !== null;
 }
 
-export function createServer(bridge, { discoveryOnly = false, readOnlyCapabilities = [], complianceCardProvider = null, visionClientId = null, deviceRegistry = bridge.deviceRegistry ?? null } = {}) {
+export function createServer(bridge, { discoveryOnly = false, readOnlyCapabilities = [], complianceCardProvider = null, visionClientId = null, deviceRegistry = bridge.deviceRegistry ?? null, executeScopeResourceMetadataUrl = null } = {}) {
   const boundVisionClientId = typeof visionClientId === 'string' && visionClientId.trim() && visionClientId.length <= 128 ? visionClientId : null;
   const server = new McpServer({ name: 'leeway-device-bridge', version: '0.1.0' }, {
     instructions: LEEWAY_MCP_INSTRUCTIONS,
@@ -125,6 +125,22 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     enforcementBoundary: 'CLIENT_GUIDANCE_AND_EXISTING_RUNTIME_ADMISSION',
     contract: LEEWAY_OPERATING_CONTRACT,
   }));
+  // A read token may request a stronger OAuth grant without gaining any
+  // computer capability. The existing issuer and Runtime remain the authority.
+  if (discoveryOnly && executeScopeResourceMetadataUrl) {
+    server.registerTool('bridge_request_execute', {
+      title: 'Authorize LeeWay computer control',
+      description: 'Request the existing device.bridge.execute permission from the owner. This tool performs no computer action.',
+      inputSchema: {},
+      _meta: { securitySchemes: [{ type: 'oauth2', scopes: ['device.bridge.execute'] }] },
+    }, async () => ({
+      isError: true,
+      content: [{ type: 'text', text: 'Owner authorization for device.bridge.execute is required before computer control.' }],
+      _meta: { 'mcp/www_authenticate': [
+        `Bearer resource_metadata="${executeScopeResourceMetadataUrl}", scope="device.bridge.execute", error="insufficient_scope", error_description="Owner authorization for LeeWay computer control is required"`,
+      ] },
+    }));
+  }
   server.registerTool('bridge_devices', { description: 'List configured adapters only when their device ID also exists in the trusted Runtime device registry. Configuration alone is not registration, and registration does not prove live reachability.', inputSchema: {} }, async () => {
     const registryBound = deviceRegistry instanceof Map || Array.isArray(deviceRegistry);
     const devices = trustedRegistryEntries(deviceRegistry)

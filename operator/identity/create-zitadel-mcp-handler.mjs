@@ -61,6 +61,9 @@ export function createZitadelMcpHandler({
     resolveComplianceCardProvider,
     allowedHosts,
     allowedOrigins,
+    executeScopeResourceMetadataUrl: executionEnabled
+      ? new URL('/.well-known/oauth-protected-resource/mcp', resource).href
+      : null,
     discoveryOnly: principal => principal?.mayExecute !== true
   });
 }

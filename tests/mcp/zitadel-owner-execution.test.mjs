@@ -90,9 +90,17 @@ test('owner Zitadel scopes do not elevate discovery credentials', async t => {
   const f = await harness(t, { executionEnabled: true });
   const read = await f.connect(f.auth.token('device.bridge.read'));
   const execute = await f.connect(f.auth.token('device.bridge.execute'));
-  const namesRead = (await read.listTools()).tools.map(x => x.name);
+  const readTools = (await read.listTools()).tools;
+  const namesRead = readTools.map(x => x.name);
   const namesExecute = (await execute.listTools()).tools.map(x => x.name);
-  assert.deepEqual(namesRead.sort(), ['bridge_capabilities', 'bridge_devices', 'device_directories_list', 'device_files_read', 'device_health', 'device_info', 'leeway_operating_contract']);
+  assert.deepEqual(namesRead.sort(), ['bridge_capabilities', 'bridge_devices', 'bridge_request_execute', 'device_directories_list', 'device_files_read', 'device_health', 'device_info', 'leeway_operating_contract']);
+  assert.deepEqual(readTools.find(x => x.name === 'bridge_request_execute')._meta.securitySchemes,
+    [{ type: 'oauth2', scopes: ['device.bridge.execute'] }]);
+  const upgrade = await read.callTool({ name: 'bridge_request_execute', arguments: {} });
+  assert.equal(upgrade.isError, true);
+  assert.match(upgrade._meta['mcp/www_authenticate'][0], /scope="device\.bridge\.execute", error="insufficient_scope"/);
+  assert.match(upgrade._meta['mcp/www_authenticate'][0], /resource_metadata="https:\/\/device\.qualified-example\.test\/\.well-known\/oauth-protected-resource\/mcp"/);
+  assert.equal(f.actions.length, 0);
   assert.ok(!namesRead.includes('device_files_write'));
   assert.ok(!namesRead.includes('device_process_execute'));
   assert.ok(namesExecute.includes('device_directories_list'));
