@@ -1,0 +1,113 @@
+{
+  "schema": "leeway.exclusive-inference-readiness.g8",
+  "startedAt": "2026-12-07T19:23:47.327Z",
+  "models": [],
+  "gaps": [
+    "QUALIFIED_INFERENCE_DOMAIN_FORMULA_INTERPRETATION",
+    "RUNTIME_INFERENCE_EXECUTION_BINDING",
+    "REQUEST_BOUND_LDWMD_BUFFER_LEASE",
+    "MODEL_TOKENIZER_SCOPED_CONTINUUM_SESSION",
+    "NATIVE_DRIVER_ENUMERATION"
+  ],
+  "inferenceExecuted": false,
+  "externalModelExecutorStarted": false,
+  "cpuNeuralMath": false,
+  "remoteInference": false,
+  "osDriverInstalled": false,
+  "formulaExecution": "ACTUAL_GOLDEN_SELF_CHECK_ONLY_NOT_INFERENCE_DECISION",
+  "canonicalVeritasReceipt": "NOT_CREATED",
+  "learningLedger": "NOT_UPDATED",
+  "formula": {
+    "ownerBindingSha256": "04450ad5b3e8e9fd3bb8c9336d529add291b3a40bf1103610b67d36473b8aa43",
+    "sourceRoot": "C:\\Users\\Leona\\.codex\\leeway\\Leeway-formula-live",
+    "sourceHashes": {
+      "leeway-formula-v1.mjs": "6502791bba909d7481db3a204f3cbf67b1dc06a4b76a73c797d709408341d63e",
+      "canonical-input.mjs": "4087fc14a9f1f44eb46d9d6417156176794e2acc72ee9bf481f21a5d0abe5236",
+      "adapters/raw-base64-v1.mjs": "2c8b477abad73a0b8519127b20e500bc857f6d26a2722634f23637d4eeac6215",
+      "formula-service.mjs": "59c74a850cfbacab4408d73538c824d25687ae0fbd12f07ab5d3622661b7b1ec",
+      "rational.mjs": "5d36ff407256ddc2858b2e6747ea1091b99a8d787b7b840d912a6c9968c35264",
+      "base64-codec.mjs": "3d66c4a42a29733901564c8502ddf23b2398ca94860f80a9bc1611816794276d",
+      "adapters/runtime-state-v1.mjs": "3264d0a97a76246b31c5ca759b5993188cbae10422eb153ac395e3fb5e2470e0",
+      "adapters/adapter-registry.mjs": "ea18cef8cf058e339b5018ded22037b5134af2b0fe0341e4a01867a82186e522"
+    },
+    "golden": {
+      "pass": true,
+      "status": "LEEWAY_FORMULA_V1_PASS",
+      "formulaId": "LEEWAY-FORMULA-v1.0",
+      "goldenVectorPass": true,
+      "computedDecimal": [
+        4,
+        50,
+        63,
+        59,
+        48,
+        69
+      ],
+      "computedBase64": [
+        "E",
+        "y",
+        "/",
+        "7",
+        "w",
+        "BF"
+      ],
+      "expectedDecimal": [
+        4,
+        50,
+        63,
+        59,
+        48,
+        69
+      ],
+      "expectedBase64": [
+        "E",
+        "y",
+        "/",
+        "7",
+        "w",
+        "BF"
+      ],
+      "inputHash": "06b284a038ddbd371633b89a3358a3e7eff555c067d702fa54340c5347c69462",
+      "error": null
+    },
+    "registeredAdapters": [
+      {
+        "adapterId": "raw-base64-v1",
+        "formulaId": "LEEWAY-FORMULA-v1.0",
+        "version": "v1.0.0",
+        "window": 16,
+        "width": 6,
+        "description": "accepts an already-canonical 16x6 decimal matrix (values 0..69)"
+      },
+      {
+        "adapterId": "runtime-state-v1",
+        "formulaId": "LEEWAY-FORMULA-v1.0",
+        "version": "v1.0.0",
+        "window": 16,
+        "width": 6,
+        "description": "maps 16 runtime events of 6 dimensions (Q,V,H,R,S,L) into the canonical 16x6 0..69 matrix"
+      }
+    ],
+    "inferenceDomainQualified": false,
+    "reason": "Registered input encoders are not a request-authorizing inference interpretation."
+  },
+  "liveCarrier": {
+    "registrySha256": "ffc183a815c629a59f599410c36fc697327da22f5f40d12973d3c2154ac5af35",
+    "matchingInferenceBindings": [],
+    "scope": "This inspected carrier registry only; not an assertion about every repository."
+  },
+  "memoryDependencies": {
+    "sourceRoot": "C:\\Users\\Leona\\OneDrive\\Documents\\ChatGPT\\Leeway GPU\\runtime-fabric",
+    "sourceHead": "8dd04acde7196d0fd844b7a4cbf59789a426917c",
+    "files": {
+      "automation-runtime/src/vtensor/vram-database.mjs": "7e7a03c619ac99fbf9c0da9512ea1605ef2ea690fe31922a4d579b199cbdeee6",
+      "automation-runtime/src/vtensor/vram-governor.mjs": "380d446419c65316093330c239fcc94956e81211976821e540d860214ce5b72c",
+      "automation-runtime/src/vtensor/vtensor-record.mjs": "14e0000eea20f34dbb2df71417e7c808b04f78b1dfe9c28cb5e67c97255f137d"
+    },
+    "status": "SOURCE_LOCATED_NOT_BOUND_TO_INFERENCE"
+  },
+  "outcome": "FAILED_READINESS_INSPECTION",
+  "error": "Error: ENOENT: no such file or directory, open 'C:\\Users\\Leona\\OneDrive\\Documents\\ChatGPT\\Leeway GPU\\runtime-fabric\\automation-runtime\\src\\continuum\\continuum-federation.mjs'",
+  "endedAt": "2026-12-07T19:23:47.970Z",
+  "scriptSha256": "69f36b2d21a99e921c9b40731719903341e731cd993f5ef389f63aae1f8f4acb"
+}
