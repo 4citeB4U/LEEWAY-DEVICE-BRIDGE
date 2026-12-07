@@ -47,7 +47,10 @@ test('managed control plane stays local while authenticated device calls use the
   const origin=`http://127.0.0.1:${server.address().port}`;
   const body=JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/list'});
   const call=authorization=>fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization},body});
-  assert.equal((await call('Bearer denied')).status,401);
+  const denied=await call('Bearer denied');
+  assert.equal(denied.status,401);
+  assert.equal(denied.headers.get('www-authenticate'),
+    'Bearer resource_metadata="https://managed-native.example.test/.well-known/oauth-protected-resource/mcp", scope="device.bridge.read"');
   assert.equal(forwarded.length,0);
   assert.equal((await call('Bearer read')).status,200);
   assert.equal(local.length,1);
