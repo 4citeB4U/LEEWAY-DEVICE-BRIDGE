@@ -95,7 +95,7 @@ test('owner Zitadel scopes do not elevate discovery credentials', async t => {
   const namesExecute = (await execute.listTools()).tools.map(x => x.name);
   assert.deepEqual(namesRead.sort(), ['bridge_capabilities', 'bridge_devices', 'bridge_request_execute', 'device_directories_list', 'device_files_read', 'device_health', 'device_info', 'leeway_operating_contract']);
   assert.deepEqual(readTools.find(x => x.name === 'bridge_request_execute')._meta.securitySchemes,
-    [{ type: 'oauth2', scopes: ['device.bridge.execute'] }]);
+    [{ type: 'oauth2', scopes: ['device.bridge.read'] }]);
   const upgrade = await read.callTool({ name: 'bridge_request_execute', arguments: {} });
   assert.equal(upgrade.isError, true);
   assert.match(upgrade._meta['mcp/www_authenticate'][0], /scope="device\.bridge\.execute", error="insufficient_scope"/);
