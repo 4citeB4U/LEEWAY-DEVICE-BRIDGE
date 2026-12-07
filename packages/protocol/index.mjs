@@ -17,6 +17,14 @@ const coordinate = z.number().finite().min(0).max(32768);
 export const schemas = Object.freeze({
   'device.health': empty,
   'device.info': empty,
+  // The sovereign workstation relay implements these owner-gated capabilities.
+  // Publication here only supplies the managed MCP contract; the existing
+  // execute scope, owner proof, and device adapter still decide each call.
+  'codex.status': empty,
+  'codex.task.execute': z.object({
+    instruction: z.string().min(1).max(32768),
+    timeoutMs: z.number().int().min(30000).max(1800000).default(900000),
+  }).strict(),
   // Two-PC transfer operations are deliberately separate from the raw
   // workspace file capabilities. Stage one is Continuum-only; materializing
   // bytes to a Windows workspace requires an explicit owner request.
