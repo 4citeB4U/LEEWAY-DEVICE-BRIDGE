@@ -73,6 +73,16 @@ test('managed control plane stays local while authenticated device calls use the
   const ownerExecution=await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer execute'},body:executeBody});
   assert.equal(ownerExecution.status,200);
   assert.equal(forwarded[1].authorization,'Bearer execute');
+  const codexBody=JSON.stringify({jsonrpc:'2.0',id:5,method:'tools/call',params:{
+    name:'codex_task_execute',arguments:{deviceId:'pc-primary',arguments:{instruction:'Read-only status',timeoutMs:30000}}
+  }});
+  const readCodex=await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer read'},body:codexBody});
+  assert.equal(readCodex.status,403);
+  assert.equal((await readCodex.json()).error,'MCP_EXECUTION_SCOPE_REQUIRED');
+  assert.equal(forwarded.length,2);
+  const ownerCodex=await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer execute'},body:codexBody});
+  assert.equal(ownerCodex.status,200);
+  assert.equal(forwarded[2].authorization,'Bearer execute');
   assert.equal((await fetch(origin+'/readyz')).status,200);
   const health=await (await fetch(origin+'/healthz')).json();
   assert.equal(health.controlPlane,'READY');
