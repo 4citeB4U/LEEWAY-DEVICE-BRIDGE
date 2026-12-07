@@ -108,7 +108,11 @@ export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalTh
       try { authenticated=Boolean(await authenticators.read(req)); } catch {}
     }
     if (!authenticated) {
-      res.writeHead(401,{'content-type':'application/json','cache-control':'no-store'});
+      const metadataUrl=new URL('/.well-known/oauth-protected-resource/mcp',config.publicUrl);
+      res.writeHead(401,{
+        'content-type':'application/json','cache-control':'no-store',
+        'www-authenticate':`Bearer resource_metadata="${metadataUrl}", scope="device.bridge.read"`,
+      });
       res.end('{"error":"MCP_AUTHENTICATION_REQUIRED"}');
       return;
     }
