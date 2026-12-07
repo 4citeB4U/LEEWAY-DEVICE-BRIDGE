@@ -127,7 +127,10 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
   }));
   // A read token may request a stronger OAuth grant without gaining any
   // computer capability. The existing issuer and Runtime remain the authority.
-  if (discoveryOnly && executeScopeResourceMetadataUrl) {
+  // Publish this no-action authorization request to both tool catalogs.
+  // Some clients snapshot tools using an execute-scoped developer connection,
+  // then run them with a separate read-scoped owner connection.
+  if (executeScopeResourceMetadataUrl) {
     server.registerTool('bridge_request_execute', {
       title: 'Authorize LeeWay computer control',
       description: 'Request the existing device.bridge.execute permission from the owner. This tool performs no computer action.',
@@ -135,13 +138,13 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       // Calling this safe authorization-request tool needs only the existing
       // read grant. Its result challenges for the stronger execute grant.
       _meta: { securitySchemes: [{ type: 'oauth2', scopes: ['device.bridge.read'] }] },
-    }, async () => ({
+    }, async () => discoveryOnly ? ({
       isError: true,
       content: [{ type: 'text', text: 'Owner authorization for device.bridge.execute is required before computer control.' }],
       _meta: { 'mcp/www_authenticate': [
         `Bearer resource_metadata="${executeScopeResourceMetadataUrl}", scope="device.bridge.execute", error="insufficient_scope", error_description="Owner authorization for LeeWay computer control is required"`,
       ] },
-    }));
+    }) : result({ authorizationState: 'EXECUTE_SCOPE_PRESENT', computerAction: 'NONE' }));
   }
   server.registerTool('bridge_devices', { description: 'List configured adapters only when their device ID also exists in the trusted Runtime device registry. Configuration alone is not registration, and registration does not prove live reachability.', inputSchema: {} }, async () => {
     const registryBound = deviceRegistry instanceof Map || Array.isArray(deviceRegistry);

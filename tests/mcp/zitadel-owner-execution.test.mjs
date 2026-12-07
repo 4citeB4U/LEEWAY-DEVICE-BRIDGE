@@ -104,9 +104,15 @@ test('owner Zitadel scopes do not elevate discovery credentials', async t => {
   assert.ok(!namesRead.includes('device_files_write'));
   assert.ok(!namesRead.includes('device_process_execute'));
   assert.ok(namesExecute.includes('device_directories_list'));
+  assert.ok(namesExecute.includes('bridge_request_execute'));
   assert.ok(namesExecute.includes('device_files_read'));
   assert.ok(namesExecute.includes('device_health'));
   assert.ok(namesExecute.includes('device_files_write'));
+
+  const alreadyAuthorized = decoded(await execute.callTool({ name: 'bridge_request_execute', arguments: {} }));
+  assert.equal(alreadyAuthorized.authorizationState, 'EXECUTE_SCOPE_PRESENT');
+  assert.equal(alreadyAuthorized.computerAction, 'NONE');
+  assert.equal(f.actions.length, 0);
 
   const allowed = decoded(await execute.callTool({
     name: 'device_health', arguments: { deviceId: 'desktop-test-node', arguments: {} }
