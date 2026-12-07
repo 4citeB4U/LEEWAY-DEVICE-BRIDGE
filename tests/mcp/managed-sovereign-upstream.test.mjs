@@ -20,6 +20,7 @@ const registryState={authority:'TRUSTED_RUNTIME_DEVICE_REGISTRY',registrationSta
 test('managed sovereign upstream is explicit HTTPS and cannot loop',()=>{
   const config=resolveManagedDeviceMcpConfig(env);
   assert.equal(config.upstream.href,env.LEEWAY_MANAGED_DEVICE_UPSTREAM);
+  assert.equal(config.executionEnabled,true);
   assert.throws(()=>resolveManagedDeviceMcpConfig({...env,LEEWAY_MANAGED_DEVICE_UPSTREAM:env.LEEWAY_MANAGED_DEVICE_BRIDGE_URL}),/MANAGED_BRIDGE_ROUTE_LOOP_DENIED/);
   assert.throws(()=>resolveManagedDeviceMcpConfig({...env,LEEWAY_MANAGED_DEVICE_UPSTREAM:'http://agent.example/mcp'}),/MANAGED_BRIDGE_URL_INVALID/);
 });
@@ -59,6 +60,14 @@ test('managed control plane stays local while authenticated device calls use the
   assert.equal((await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer read'},body:deviceBody})).status,200);
   assert.equal(forwarded[0].authorization,'Bearer read');
   assert.equal(forwarded[0].url,env.LEEWAY_MANAGED_DEVICE_UPSTREAM);
+  const executeBody=JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'device_process_execute',arguments:{deviceId:'pc-primary',command:'true'}}});
+  const readExecution=await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer read'},body:executeBody});
+  assert.equal(readExecution.status,403);
+  assert.equal((await readExecution.json()).error,'MCP_EXECUTION_SCOPE_REQUIRED');
+  assert.equal(forwarded.length,1);
+  const ownerExecution=await fetch(origin+'/mcp',{method:'POST',headers:{'x-forwarded-host':config.allowedHost,'content-type':'application/json',authorization:'Bearer execute'},body:executeBody});
+  assert.equal(ownerExecution.status,200);
+  assert.equal(forwarded[1].authorization,'Bearer execute');
   assert.equal((await fetch(origin+'/readyz')).status,200);
   const health=await (await fetch(origin+'/healthz')).json();
   assert.equal(health.controlPlane,'READY');

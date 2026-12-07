@@ -68,7 +68,9 @@ export function resolveManagedDeviceMcpConfig(env = process.env) {
     publicUrl:publicUrl.toString(), ownerSubject, port:Number(portValue),
     allowedHost:publicUrl.host, tokenAudiences:Object.freeze(tokenAudiences),
     upstream,
-    executionEnabled:false,
+    // The configured sovereign upstream remains the execution authority.
+    // This only publishes its tool contract to owner tokens with execute scope.
+    executionEnabled:Boolean(upstream),
   });
 }
 
@@ -102,8 +104,10 @@ export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalTh
     ? {read:authenticateRead,execute:authenticateExecute}
     : managedUpstreamAuthenticators(config,fetchImpl,onDeny);
   return async function forward(req,res) {
+    let mayExecute=false;
     let authenticated=false;
-    try { authenticated=Boolean(await authenticators.execute(req)); } catch {}
+    try { mayExecute=Boolean(await authenticators.execute(req)); } catch {}
+    authenticated=mayExecute;
     if (!authenticated) {
       try { authenticated=Boolean(await authenticators.read(req)); } catch {}
     }
@@ -132,6 +136,16 @@ export function createManagedSovereignUpstreamHandler({config,fetchImpl=globalTh
       const tooLarge=error?.message==='MCP_BODY_TOO_LARGE';
       res.writeHead(tooLarge?413:400,{'content-type':'application/json','cache-control':'no-store'});
       res.end(JSON.stringify({error:tooLarge?'MCP_BODY_TOO_LARGE':'INVALID_JSON'}));
+      return;
+    }
+    const readTools=new Set([
+      'leeway_operating_contract','bridge_devices','bridge_capabilities',
+      'device_health','device_info','device_directories_list','device_files_read',
+    ]);
+    if(body.json?.method==='tools/call' &&
+       !readTools.has(body.json?.params?.name) && !mayExecute) {
+      res.writeHead(403,{'content-type':'application/json','cache-control':'no-store'});
+      res.end('{"error":"MCP_EXECUTION_SCOPE_REQUIRED"}');
       return;
     }
     const useControlPlane=body.json?.method!=='tools/call' ||
@@ -188,7 +202,7 @@ export function createManagedDeviceMcpServer({
   const handler = createZitadelMcpHandler({
     issuer:config.issuer, resource:config.resource,
     ownerSubject:config.ownerSubject, tokenAudiences:config.tokenAudiences,
-    fetchImpl, executionEnabled:false, onDeny,
+    fetchImpl, executionEnabled:Boolean(config.upstream && config.executionEnabled), onDeny,
     resolveBridge:async principal=>principal?.subject === config.ownerSubject ? bridge : null,
     allowedHosts:[config.allowedHost], allowedOrigins:[],
   });
