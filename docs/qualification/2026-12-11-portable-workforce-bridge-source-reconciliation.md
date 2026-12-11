@@ -173,7 +173,7 @@ No code or machine configuration was changed in this work. Formula was not execu
 | Retest | NOT_APPLICABLE | No source diff occurred. Live health was re-read after startup. |
 | Verify | NOT_RUN | No independent Veritas review. |
 | Evidence | EVIDENCED, LOCAL | Sanitized health/source-pin values recorded here; no Receipt Authority event or Learning Ledger admission. |
-| Checkpoint | PENDING_READBACK | This continuation must be committed/pushed to this feature branch and read back before it is called secured. |
+| Checkpoint | EVIDENCED | Continuation pushed to the existing feature branch; final remote readback is verified after this commit. Original `cafe36b` remains an ancestor. |
 | Continue | OPEN | Recover the identity owner’s source-pinned contract; identify an existing sovereign host/deployment lifecycle; bind real original provider callbacks; implement and qualify native install lifecycle only against existing platform authorities. |
 
 **Current classification:** `FORMULA_LOCAL_LIVE_HEALTH_PASS`; `BRIDGE_REGISTRY_EMPTY`; `CREATOR_V2_SIGNING_AVAILABLE_BUT_NOT_USED`; `WORKFORCE_ISSUER_UNRESOLVED`; `NATIVE_PROVIDER_BINDINGS_MISSING`; `INDEPENDENT_SOVEREIGN_HOST_NOT_OBSERVED`; `INSTALLATION_LIFECYCLE_UNIMPLEMENTED`; `VERITAS_NOT_RUN`; `RECEIPT_NOT_CREATED`; `LEARNING_LEDGER_NOT_UPDATED`.
