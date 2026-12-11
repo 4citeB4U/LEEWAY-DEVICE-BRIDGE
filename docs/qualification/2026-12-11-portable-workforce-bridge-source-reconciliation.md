@@ -177,3 +177,5 @@ No code or machine configuration was changed in this work. Formula was not execu
 | Continue | OPEN | Recover the identity owner’s source-pinned contract; identify an existing sovereign host/deployment lifecycle; bind real original provider callbacks; implement and qualify native install lifecycle only against existing platform authorities. |
 
 **Current classification:** `FORMULA_LOCAL_LIVE_HEALTH_PASS`; `BRIDGE_REGISTRY_EMPTY`; `CREATOR_V2_SIGNING_AVAILABLE_BUT_NOT_USED`; `WORKFORCE_ISSUER_UNRESOLVED`; `NATIVE_PROVIDER_BINDINGS_MISSING`; `INDEPENDENT_SOVEREIGN_HOST_NOT_OBSERVED`; `INSTALLATION_LIFECYCLE_UNIMPLEMENTED`; `VERITAS_NOT_RUN`; `RECEIPT_NOT_CREATED`; `LEARNING_LEDGER_NOT_UPDATED`.
+
+**Checkpoint readback detail:** GitHub branch API and `git fetch` resolved `codex/portable-workforce-infrastructure-20261211` at `fff119c8309466c91ec80b61d4897028c76692dd`; local and fetched commits matched and the checkpoint blob matched at `05301a6a1fb35b4ef4e3d69f16ef3bc7844cf6a3`. GitHub Contents API returned HTTP 404 for this file/ref, so verification used the independently fetched Git ref/blob and the REST-content 404 remains recorded.
