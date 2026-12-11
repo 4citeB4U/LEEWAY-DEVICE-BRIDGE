@@ -1,15 +1,15 @@
 # Windows Device App Launch — Source and CI Qualification
 
-LEEWAY HEADER — DO NOT REMOVE  
-REGION: LEEWAY.DEVICE_BRIDGE.QUALIFICATION  
-TAG: WINDOWS_DEVICE_APPS_LAUNCH_SOURCE_CI_20261211  
-WHO: Creator-authorized Device Bridge engineering work.  
-WHAT: Record the scoped Windows `device.apps.launch` implementation and exact source/CI evidence.  
-WHEN: 2026-12-11.  
-WHERE: `4citeB4U/LEEWAY-DEVICE-BRIDGE`, draft PR #156.  
-WHY: Preserve the repair and its tested revision without promoting source CI into device or production acceptance.  
-HOW: Exact commit, focused local checks, cross-platform workflow readback, and explicit release limits.  
-AUTHORITY: ENGINEERING_SOURCE_CI_EVIDENCE ONLY; not a canonical Formula decision, Veritas attestation, Receipt Ledger entry, or production qualification.  
+LEEWAY HEADER — DO NOT REMOVE<br>
+REGION: LEEWAY.DEVICE_BRIDGE.QUALIFICATION<br>
+TAG: WINDOWS_DEVICE_APPS_LAUNCH_SOURCE_CI_20261211<br>
+WHO: Creator-authorized Device Bridge engineering work.<br>
+WHAT: Record the scoped Windows `device.apps.launch` implementation and exact source/CI evidence.<br>
+WHEN: 2026-12-11.<br>
+WHERE: `4citeB4U/LEEWAY-DEVICE-BRIDGE`, draft PR #156.<br>
+WHY: Preserve the repair and its tested revision without promoting source CI into device or production acceptance.<br>
+HOW: Exact commit, focused local checks, cross-platform workflow readback, and explicit release limits.<br>
+AUTHORITY: ENGINEERING_SOURCE_CI_EVIDENCE ONLY; not a canonical Formula decision, Veritas attestation, Receipt Ledger entry, or production qualification.<br>
 LICENSE: Existing repository terms.
 
 ## Identity, continuity, and approved scope
