@@ -126,3 +126,54 @@ No code or machine configuration was changed in this work. Formula was not execu
 
 **Receipt state:** `RECEIPT NOT CREATED; LEARNING LEDGER NOT UPDATED.`  
 **Rollback:** Documentation-only checkpoint; remove this file to revert this record. No runtime, installer, registry, extension, key, package, or device state changed.
+
+## Continuation — authority recovery and live Formula restoration
+
+**Observed:** 2026-12-11 America/Chicago. This continuation preserves the original checkpoint commit `cafe36be93f69e9a4dfd60cca2d5b86bda25878b` and all other worktrees. The dirty Runtime Fabric and Formula checkouts were not edited.
+
+### Creator-v2 and worker authority recovery
+
+- Current canonical Runtime Fabric `main` was read at `884f2647cf4dc331f0d5751b6d19bfdac7930622`. The current `docs/c3/prime-worker-enrollment-creator-decision-request-v1.json` is blob `a20e9d9a1318786e34ae61d7a1d511a05c61d882`, SHA-256 `0D91B3EDDF3453FD269E0185AAD05A2189CF60A116AB3EE137CA0816CE095B75`. It remains `PENDING_CREATOR_V2_AND_IDENTITY_OWNER`, `notAnApproval:true`, `notAnEnrollment:true`.
+- That current request asks `LEEWAY_ROOT_CREATOR` to approve or reject publication/review of a source-pinned workforce identity-admission contract by its canonical identity owner. It does **not** ask the Creator to issue an employee identity. Its contract requirements are canonical PRIME/worker principals; issuer public key and SPKI pin; independent enrollment receipt and revocation readback; role/capability/source revision/device-or-executor binding/expiry/request ID; replay reservation and signature verification; Veritas and Receipt handoff; revocation, recovery, audit readback, and explicit denial.
+- The current request is not yet a machine-complete signature payload: it contains no `requestId` or `decisionId`, and the identity owner has not supplied the contract repository, commit, blob, path, or content SHA-256. Do not sign that incomplete artifact or convert chat authorization into a cryptographic decision.
+- The host’s original verification interface is `C:\ProgramData\LeeWay\TrustRoot\Boot-Verifier-v1\Verify-LeeWay-Standards-v2.ps1`, SHA-256 `57AF44B0AE5DB0BAA11BC401A42BC6EE50F1C8C0519D00FABB0B798CDD7C0783`. It pins Creator-v2 thumbprint `0C26F0A9D2823769A99936EB8CCE5B7D61DBC719` and exposes `VerifyDetached(ContentPath, SignaturePath, ExpectedThumbprint)`. The matching certificate is present in `Cert:\CurrentUser\My` with a private-key association; no key material was opened or used. The legitimate signing action is a **fresh, human high-protection interaction** with the original Creator-v2 CurrentUser key; the agent cannot make it. Verification must check exact canonical bytes and detached CMS signature, pinned signer, the source/decision scope, expiry, revocation, and durable one-time replay at the selected original consumer.
+- Critical limitation: the installed Boot verifier proves CMS identity and the standards transition; recovered Runtime source says it does not expose a request-specific identity-admission consumer. `automation-runtime/qualification-signed-decision.mjs` verifies an already qualified decision and returns `executionAuthorized:false`. A valid Creator signature alone cannot enroll W00 or authorize execution.
+- Therefore the exact approval sequence remains: (1) the canonical Runtime/identity owner supplies and pins the actual admission/retirement contract and issuer/SPKI/revocation/readback authorities; (2) prepare a new canonical request with `requestId`, `decisionId`, canonical artifact digest, repo/commit/blob/path/SHA-256, exact limited scope, expiry, nonce/replay reservation, revocation reference, target/role/capabilities, executor binding, and denial/rollback criteria; (3) Creator reviews and signs those exact bytes through the original high-protection Creator-v2 interaction; (4) the original consumer verifies the signature and all bindings; (5) only a separate, later W00 pilot request may be considered, followed by actual issuer enrollment and independent Veritas/Receipt acceptance. Issue #139 is closed administratively; it is not the missing identity-owner response.
+
+### Runtime Fabric issue reconciliation
+
+- Runtime issue #21 is closed and its latest owner checkpoint (2026-12-02) reports the authority-recovery agent and monitor merged as PRs #208 (`8c695b45361d783f98cc6e9f0b8835bdb5afa2f9`) and #209 (`264884cf24a6219adb03fe40fa08cbe86363eadf`). Those are valid source/coordination advances, not proof of Device Bridge provider binding, Formula task evaluation, workforce enrollment, or sovereign operation without this computer.
+- Issue #120 remains closed with an explicit `CLOSE-NOT-PLANNED` administrative disposition; its own record says that closure is not merge, approval, Veritas, Receipt, Learning, deployment, or autonomous-operation evidence.
+- Issue #139 remains closed administratively. The canonical main request and discovery artifacts still identify the worker issuer, SPKI, revocation owner, enrollment receipt, and lifecycle consumer as unresolved. No worker principal or credential was created.
+
+### Formula service — repaired live state, local scope
+
+- The cause of the earlier `127.0.0.1:4001` refusal is now established: the authorized Runtime bootstrap deliberately launches the Runtime management API on `127.0.0.1:4011`; the host binding independently targets the Formula-only endpoint at `127.0.0.1:4001`. No Formula listener or Formula-specific startup task was present.
+- I used the existing owner-modified native launcher `Leeway-formula-live/runtime/Start-Formula.ps1`; neither the dirty Formula repository nor the dirty Runtime repository was edited. It launched the existing `runtime/server.mjs` process on loopback port 4001. Live health returned `LEEWAY_FORMULA_V1_PASS`, `LEEWAY-FORMULA-v1.0`, `goldenVectorPass:true`, `specValid:true`, `adapterRegistryPass:true`, `hostScope:formula-only`, and `kernelIntegrity:VERIFIED_AT_STARTUP`. The loaded `formula-service.mjs` SHA-256 is `59C74A850CFBACAB4408D73538C824D25687AE0FBD12F07AB5D3622661B7B1EC`, matching the Formula repository’s integrity pin. Runtime API health at port 4011 returned `LEEWAY_CONTROL_PLANE_READY_PASS`; the existing host binding SHA-256 matched its configured pin and targets port 4001.
+- This restored the original local Formula endpoint and its configured Runtime route. It is a health/integrity result only: no task Formula evaluation was run, no execution grant was created, and no Veritas or Receipt event was claimed. The Formula launcher is manual and no Formula-specific startup task was found, so logon/reboot persistence is **not established**. The endpoint remains on this Creator workstation; this does not satisfy independent sovereign hosting.
+
+### Provider binding, Bridge, and independent-host state
+
+- Current PR #138 remains draft, `REVIEW_REQUIRED`, `BLOCKED`; head `810226074292d0df5781183706b917d22abd3944`. Its session adapter defines the four callback interfaces and its tests use synthetic provider fixtures. The Bridge/Runtime source inspected contains no production binding for `readOwnerRuntime`, `readRegisteredDevices`, `readPhysicalHealth`, or `readTabletSession`. Do not bind them to guessed HTTP routes or test fixtures.
+- Live owner-authorized `bridge_devices` still returns `devices:[]`, `registrationState:NO_REGISTERED_ADAPTERS`, `registrationAuthority:TRUSTED_RUNTIME_DEVICE_REGISTRY`, `reachability:NOT_PROBED`. The connected tool explicitly routes through Northflank, which the current Creator directive reserves for public website hosting; it was used only for a read-only observation and was not changed.
+- Tailscale currently reports this workstation online, with both visible peers (`localhost`, `1AI4U`) offline. No independent online sovereign execution host is evidenced. The host-local Runtime, Formula, Continuum, relay, Tablet, and evidence listeners do not prove detached-device operation.
+- The shared installation adapter still has no actual `executeInstallation`, `verifyInstallation`, or `rollbackInstallation` implementation. Android’s original `PackageInstallBroker` verifies APK hash and opens Android’s user-confirmed installer, but does not verify completion or roll back. Other platform release/signing/provider bindings remain absent or unqualified. Do not substitute an arbitrary shell installer or fabricate a provider.
+
+### Updated twelve-stage state
+
+| Stage | State | Evidence / limit |
+|---|---|---|
+| Investigate | EVIDENCED | Current Runtime main, issues #21/#120/#139, PRs #208/#209/#138, original Creator-v2 verifier/request, live local ports, Formula authority pin, live Bridge registry, and Tailscale status inspected. |
+| Diagnose | EVIDENCED | Runtime API is intentionally on 4011; Formula endpoint was not started. Worker identity consumer and four Bridge providers remain absent. |
+| Plan | EVIDENCED | Restore existing Formula service; preserve all authorities and dirty worktrees; source-pin missing owner contract before Creator signature or enrollment. |
+| Implement | PARTIAL | Existing native Formula launcher started the canonical pinned service; no source code or security authority changed. |
+| Test | PASS, LIMITED | Live Formula health/integrity and Runtime API health returned PASS. No task evaluation or Bridge/device test was run in this continuation. |
+| Validate | BLOCKED | No detached sovereign host, enrolled employee, production provider callbacks, signed package install, or customer assignment was available. |
+| Repair | PARTIAL | Restored Formula process on the local host. Startup persistence and remote sovereign execution still require their original approved bindings. |
+| Retest | NOT_APPLICABLE | No source diff occurred. Live health was re-read after startup. |
+| Verify | NOT_RUN | No independent Veritas review. |
+| Evidence | EVIDENCED, LOCAL | Sanitized health/source-pin values recorded here; no Receipt Authority event or Learning Ledger admission. |
+| Checkpoint | PENDING_READBACK | This continuation must be committed/pushed to this feature branch and read back before it is called secured. |
+| Continue | OPEN | Recover the identity owner’s source-pinned contract; identify an existing sovereign host/deployment lifecycle; bind real original provider callbacks; implement and qualify native install lifecycle only against existing platform authorities. |
+
+**Current classification:** `FORMULA_LOCAL_LIVE_HEALTH_PASS`; `BRIDGE_REGISTRY_EMPTY`; `CREATOR_V2_SIGNING_AVAILABLE_BUT_NOT_USED`; `WORKFORCE_ISSUER_UNRESOLVED`; `NATIVE_PROVIDER_BINDINGS_MISSING`; `INDEPENDENT_SOVEREIGN_HOST_NOT_OBSERVED`; `INSTALLATION_LIFECYCLE_UNIMPLEMENTED`; `VERITAS_NOT_RUN`; `RECEIPT_NOT_CREATED`; `LEARNING_LEDGER_NOT_UPDATED`.
