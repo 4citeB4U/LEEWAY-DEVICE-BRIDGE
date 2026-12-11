@@ -176,7 +176,8 @@ test('Creator-approved V2 preview and exact brand spelling are preserved', () =>
   ]) {
     assert.ok(exists(preview), `missing approved preview: ${preview}`);
     const html = read(preview);
-    assert.match(html, /LEEWAY INDUSTRUES/, 'exact INDUSTRUES spelling is required');
+    assert.match(html, /LEEWAY™/, 'LEEWAY brand rendering is required');
+    assert.match(html, /<small>INDUSTRUES<\/small>/, 'exact INDUSTRUES spelling is required');
     assert.match(html, /Powered by LeeWay Innovations/, 'approved footer copy is required');
   }
 });
