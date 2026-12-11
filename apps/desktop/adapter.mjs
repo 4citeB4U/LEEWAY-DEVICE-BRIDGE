@@ -39,7 +39,7 @@ export class DesktopAdapter {
         visionCapabilities = descriptor.capabilities.filter(name => typeof name === 'string' && name.startsWith('vision.'));
       }
     }
-    return [...visionCapabilities,...(this.skills?['skills.list','skills.read']:[]),...(this.modelHubUrl?['model.hub.catalog']:[]),...(this.voice?['voice.status','voice.speak']:[]),...(this.windows?['device.windows.window.list','device.windows.window.observe','device.windows.window.invoke','device.windows.window.input','device.windows.window.submit','device.windows.window.read']:[]),'device.health','device.info','device.documents.write_pdf','device.audit.recent','device.audit.usage','device.files.read','device.files.info','device.files.read_multiple','device.files.write','device.files.hash','device.files.read_binary','device.files.write_binary','device.files.append_binary','device.files.move','device.files.edit','device.directories.list','device.directories.page','device.directories.create','device.search.files','device.search.content','device.search.start','device.search.next','device.search.stop','device.search.list','device.process.list','device.process.terminate','device.process.execute','device.job.start','device.job.status','device.job.stop','device.session.start','device.session.read','device.session.input','device.session.stop','device.session.list']; }
+    return [...visionCapabilities,...(this.skills?['skills.list','skills.read']:[]),...(this.modelHubUrl?['model.hub.catalog']:[]),...(this.voice?['voice.status','voice.speak']:[]),...(this.windows?['device.apps.launch','device.windows.window.list','device.windows.window.observe','device.windows.window.invoke','device.windows.window.input','device.windows.window.submit','device.windows.window.read']:[]),'device.health','device.info','device.documents.write_pdf','device.audit.recent','device.audit.usage','device.files.read','device.files.info','device.files.read_multiple','device.files.write','device.files.hash','device.files.read_binary','device.files.write_binary','device.files.append_binary','device.files.move','device.files.edit','device.directories.list','device.directories.page','device.directories.create','device.search.files','device.search.content','device.search.start','device.search.next','device.search.stop','device.search.list','device.process.list','device.process.terminate','device.process.execute','device.job.start','device.job.status','device.job.stop','device.session.start','device.session.read','device.session.input','device.session.stop','device.session.list']; }
   async readModelHubCatalog({query=''}) {
     let endpoint;
     try { endpoint = new URL('/v1/catalog', this.modelHubUrl); } catch { throw new Error('MODEL_HUB_ENDPOINT_INVALID'); }
@@ -241,6 +241,30 @@ export class DesktopAdapter {
   }
   jobView(id) { const j=this.jobs.get(id); if(!j)throw new Error('UNKNOWN_JOB'); return {jobId:j.id,pid:j.pid,state:j.state,exitCode:j.exitCode,startedAt:j.startedAt,stdout:j.stdout,stderr:j.stderr}; }
   async execute(capability, args) {
+    if (capability === 'device.apps.launch') {
+      if (process.platform !== 'win32') throw new Error('DESKTOP_APP_LAUNCH_UNSUPPORTED');
+      const packageName = args.packageName;
+      if (typeof packageName !== 'string' || packageName.length > 255 || !/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/.test(packageName)) throw new Error('APP_PACKAGE_NAME_INVALID');
+      const script = "$ErrorActionPreference='Stop'; $prefix=$env:LEEWAY_BRIDGE_APP_PACKAGE+'!'; $app=Get-StartApps | Where-Object { $_.AppID -like ($prefix+'*') } | Select-Object -First 1; if (-not $app) { exit 23 }; $pkg=Get-AppxPackage | Where-Object { $_.PackageFamilyName -eq $env:LEEWAY_BRIDGE_APP_PACKAGE } | Select-Object -First 1; if (-not $pkg) { exit 24 }; [Console]::Out.Write((ConvertTo-Json -Compress -InputObject @{appId=$app.AppID;installLocation=$pkg.InstallLocation}))";
+      const { stdout } = await execFileAsync('powershell.exe', ['-NoProfile','-NonInteractive','-Command',script], { env: { ...process.env, LEEWAY_BRIDGE_APP_PACKAGE: packageName }, windowsHide: true, timeout: 10000, maxBuffer: 16384 });
+      const { appId, installLocation } = JSON.parse(stdout.trim());
+      if (!appId || !appId.startsWith(`${packageName}!`)) throw new Error('APP_IDENTITY_NOT_FOUND');
+      if (!installLocation) throw new Error('APP_INSTALL_LOCATION_UNAVAILABLE');
+      let launcherError = null;
+      try {
+        await execFileAsync('explorer.exe', [`shell:AppsFolder\\${appId}`], { windowsHide: true, timeout: 10000, maxBuffer: 16384 });
+      } catch (error) { launcherError = error; }
+      const verifyScript = "$root=$env:LEEWAY_BRIDGE_APP_PACKAGE_ROOT; $p=Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($root,[StringComparison]::OrdinalIgnoreCase) } | Select-Object -First 1 ProcessId,Name,ExecutablePath; if ($p) { [Console]::Out.Write((ConvertTo-Json -Compress -InputObject $p)) }";
+      let observedProcess = null;
+      const deadline = Date.now() + 10000;
+      while (!observedProcess && Date.now() < deadline) {
+        const observed = await execFileAsync('powershell.exe', ['-NoProfile','-NonInteractive','-Command',verifyScript], { env: { ...process.env, LEEWAY_BRIDGE_APP_PACKAGE_ROOT: installLocation }, windowsHide: true, timeout: 10000, maxBuffer: 16384 });
+        if (observed.stdout.trim()) observedProcess = JSON.parse(observed.stdout.trim());
+        else await new Promise(resolve => setTimeout(resolve, 250));
+      }
+      if (!observedProcess) throw launcherError || new Error('APP_LAUNCH_PROCESS_NOT_OBSERVED');
+      return { ok: true, packageName, appId, launched: true, processId: observedProcess.ProcessId, processName: observedProcess.Name, processVerified: true, foregroundVerified: false };
+    }
     if (capability === 'device.health') return { ok: true, platform: process.platform, adapter: 'bounded-workspace', uiControl: this.windows !== null, uiControlState: this.windows ? 'SOURCE_BOUND_NOT_LIVE_PROBED' : 'UNAVAILABLE' };
     if (capability === 'device.info') return { platform: process.platform, architecture: os.arch(), node: process.version, uiControl: this.windows !== null, uiControlState: this.windows ? 'SOURCE_BOUND_NOT_LIVE_PROBED' : 'UNAVAILABLE' };
     if (capability === 'voice.status' && this.voice) return this.voice.status();
