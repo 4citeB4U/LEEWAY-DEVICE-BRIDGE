@@ -85,6 +85,7 @@ test('Pages publishing path preserves legacy APK URLs', () => {
   assert.ok(exists('docs/downloads/leeway-device-bridge-android-latest-debug.apk'));
   assert.match(wf, /docs\/package-manifest\.json/, 'package update manifest copied');
   assert.match(wf, /docs\/llm-entrypoint\.json/, 'LLM entrypoint retained');
+  assert.match(wf, /console-ui\/dist\/docs\/qualification/, 'approved V2 qualification preview is published');
   assert.match(wf, /console-ui\/dist\/docs\/index\.html/, 'legacy docs entry redirects to new UI');
 });
 
@@ -166,4 +167,16 @@ test('real package links and explicit native signing status prevent false downlo
   assert.equal(manifest.packages.find(p => p.platform === 'android').channel, 'development');
   assert.match(manifest.packages.find(p => p.platform === 'android').downloadUrl, /-debug\.apk$/);
   assert.match(manifest.packages.find(p => p.platform === 'ios').downloadUrl, /unsigned\.ipa$/);
+});
+
+test('Creator-approved V2 preview and exact brand spelling are preserved', () => {
+  for (const preview of [
+    'docs/qualification/device-bridge-v2-creator-preview.html',
+    'console-ui/public/qualification/device-bridge-v2-creator-preview.html',
+  ]) {
+    assert.ok(exists(preview), `missing approved preview: ${preview}`);
+    const html = read(preview);
+    assert.match(html, /LEEWAY INDUSTRUES/, 'exact INDUSTRUES spelling is required');
+    assert.match(html, /Powered by LeeWay Innovations/, 'approved footer copy is required');
+  }
 });
