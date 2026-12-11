@@ -8,8 +8,12 @@ LICENSE: Internal LeeWay governance.
 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { Bridge } from '../../packages/protocol/index.mjs';
 import { createServer } from '../../apps/desktop/mcp-server.mjs';
 
@@ -55,6 +59,59 @@ test('only registered IDs with usable configured adapters are listed', async t =
   assert.equal(result.registrationState, 'TRUSTED_REGISTRY_READ');
   assert.equal(result.registrationAuthority, 'TRUSTED_RUNTIME_DEVICE_REGISTRY');
   assert.equal(result.reachability, 'NOT_PROBED');
+});
+
+test('empty registry keeps the bridge online and reports an absent target without masking it as a bridge failure', async t => {
+  const bridge = new Bridge([], {
+    admission: async () => false,
+    receiptSink: async () => {},
+    deviceRegistry: new Map(),
+  });
+  const server = createServer(bridge, { deviceRegistry: bridge.deviceRegistry });
+  const client = new Client({ name: 'no-device-bridge-test', version: '1' });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+  t.after(async () => { await client.close(); await server.close(); });
+
+  const devices = JSON.parse((await client.callTool({ name: 'bridge_devices', arguments: {} })).content[0].text);
+  assert.deepEqual(devices.devices, []);
+  assert.equal(devices.bridgeStatus, 'ONLINE');
+  assert.equal(devices.deviceIndependentToolsAvailable, true);
+  assert.equal(devices.deviceOperations, 'NO_ENROLLED_TARGET');
+  assert.equal(devices.registrationState, 'NO_REGISTERED_ADAPTERS');
+
+  const caps = JSON.parse((await client.callTool({ name: 'bridge_capabilities', arguments: { deviceId: 'pc-primary' } })).content[0].text);
+  assert.equal(caps.error, 'DEVICE_NOT_CONFIGURED');
+  assert.notEqual(caps.error, 'DISCOVERY_FAILED');
+  assert.equal(caps.bridgeStatus, 'ONLINE');
+  assert.equal(caps.deviceIndependentToolsAvailable, true);
+  assert.equal(caps.executionAdmission, 'NO_TARGET_AVAILABLE');
+});
+
+test('real MCP stdio process stays online with an empty device configuration', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'leeway-no-device-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const configPath = path.join(root, 'config.json');
+  await fs.writeFile(configPath, JSON.stringify({ devices: [], receipts: 'receipts.jsonl' }));
+
+  const client = new Client({ name: 'no-device-stdio-test', version: '1' });
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [path.resolve('apps/desktop/mcp-server.mjs'), configPath],
+    stderr: 'pipe',
+  });
+  t.after(async () => { await client.close(); });
+  await client.connect(transport);
+
+  const tools = await client.listTools();
+  assert.ok(tools.tools.some(tool => tool.name === 'leeway_operating_contract'));
+  const devices = JSON.parse((await client.callTool({ name: 'bridge_devices', arguments: {} })).content[0].text);
+  assert.deepEqual(devices.devices, []);
+  assert.equal(devices.bridgeStatus, 'ONLINE');
+  assert.equal(devices.deviceOperations, 'NO_ENROLLED_TARGET');
+  const caps = JSON.parse((await client.callTool({ name: 'bridge_capabilities', arguments: { deviceId: 'pc-primary' } })).content[0].text);
+  assert.equal(caps.error, 'DEVICE_NOT_CONFIGURED');
+  assert.equal(caps.executionAdmission, 'NO_TARGET_AVAILABLE');
 });
 
 test('legacy configured IDs are not synthesized into the production admission registry', async () => {

@@ -176,7 +176,7 @@ class MainActivity : AppCompatActivity() {
                     ReceiptStore.record(
                         this@MainActivity,
                         NetworkDiscoveryProvider.CAPABILITY,
-                        if (snapshot.optBoolean("verified")) "PASS" else "FAIL",
+                        if (snapshot.optString("scanStatus") == "COMPLETE") "OBSERVED" else "DEGRADED",
                         "ssdp=" + snapshot.optInt("ssdpDeviceCount") + " dnsSd=" + snapshot.optInt("dnsSdServiceCount")
                     )
                     runOnUiThread { output.text = snapshot.toString(2) }
