@@ -198,6 +198,7 @@ object LocalBridgeServer {
                     )
                     "/receipts" -> JSONObject().put("receipts", ReceiptStore.list(context))
                     "/providers/bluetooth" -> BluetoothProvider.snapshot(context)
+                    "/providers/network" -> NetworkDiscoveryProvider.latest(context)
                     "/bridge" -> status(context)
                     else -> null
                 }

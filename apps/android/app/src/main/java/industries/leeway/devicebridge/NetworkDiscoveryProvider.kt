@@ -15,6 +15,8 @@ import java.util.concurrent.TimeUnit
 
 object NetworkDiscoveryProvider {
     const val CAPABILITY = "device.network.discover"
+    private const val PREFS = "leeway_device_bridge"
+    private const val LATEST_KEY = "network_discovery_latest"
 
     private val nsdTypes = listOf(
         "_home-assistant._tcp.",
@@ -23,29 +25,54 @@ object NetworkDiscoveryProvider {
         "_airplay._tcp."
     )
 
-    fun discover(context: Context): JSONObject {
+    fun discover(context: Context, automatic: Boolean = false): JSONObject {
         val started = System.currentTimeMillis()
         val ssdp = discoverSsdp(context, 1800L)
         val nsd = discoverNsd(context, 750L)
         val total = ssdp.length() + nsd.length()
+        val degraded = (0 until ssdp.length()).any { ssdp.optJSONObject(it)?.optString("state") == "DEGRADED" }
 
-        return JSONObject().apply {
+        val result = JSONObject().apply {
             put("providerId", "network-discovery")
             put("capability", CAPABILITY)
             put("supported", true)
             put("available", true)
             put("authorized", true)
             put("active", true)
-            put("healthy", true)
-            put("verified", true)
+            put("healthy", !degraded)
+            put("verified", false)
+            put("scanStatus", if (degraded) "DEGRADED" else "COMPLETE")
+            put("observationState", if (total > 0) "OBSERVATIONS_FOUND" else "NO_RESPONDING_SERVICES")
+            put("completedAtEpochMs", System.currentTimeMillis())
+            put("automatic", automatic)
             put("discoveryOnly", true)
             put("actuationAvailable", false)
+            put("trustState", "UNTRUSTED_OBSERVATIONS_ONLY")
             put("ssdpDeviceCount", ssdp.length())
             put("dnsSdServiceCount", nsd.length())
             put("totalObservationCount", total)
             put("ssdp", ssdp)
             put("dnsSd", nsd)
             put("elapsedMs", System.currentTimeMillis() - started)
+            put("authority", "PHONE_LOCAL_ANDROID_NETWORK_DISCOVERY")
+        }
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(LATEST_KEY, result.toString()).apply()
+        return result
+    }
+
+    fun latest(context: Context): JSONObject {
+        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(LATEST_KEY, null)
+        return runCatching { raw?.let(::JSONObject) }.getOrNull() ?: JSONObject().apply {
+            put("providerId", "network-discovery")
+            put("capability", CAPABILITY)
+            put("scanStatus", "NOT_RUN")
+            put("observationState", "NO_OBSERVATION_YET")
+            put("automatic", true)
+            put("discoveryOnly", true)
+            put("actuationAvailable", false)
+            put("trustState", "UNTRUSTED_OBSERVATIONS_ONLY")
             put("authority", "PHONE_LOCAL_ANDROID_NETWORK_DISCOVERY")
         }
     }
