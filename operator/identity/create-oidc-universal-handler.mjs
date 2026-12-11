@@ -1,17 +1,17 @@
 /* LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.IDENTITY.BINDING
-TAG: LEEWAY.MCP.POCKET_ID.UNIVERSAL.V2
+TAG: LEEWAY.MCP.OIDC.UNIVERSAL.V2
 WHO: LeeWay Industries
-WHAT: Authenticate scoped Pocket ID discovery and governed device command MCP sessions
+WHAT: Authenticate scoped OIDC discovery and governed device command MCP sessions
 WHEN: 2026-10-27
-WHERE: operator/identity/create-pocket-id-universal-handler.mjs
+WHERE: operator/identity/create-oidc-universal-handler.mjs
 WHY: Restore canonical Device Bridge commands without upgrading read-only tokens to execution authority
 HOW: Verify issuer/audience/owner and separate scopes; route through the original Bridge C3 admission
 AUTHORITY: Trusted host opts in only with production Runtime composition; no standalone grant
 LICENSE: MIT
 */
 import { createRemoteMcpHandler } from '../../apps/desktop/mcp-http.mjs';
-import { createPocketIdAuthenticator } from './pocket-id-access.mjs';
+import { createOidcAuthenticator } from './oidc-access.mjs';
 
 export const DEVICE_BRIDGE_EXECUTE_PERMISSION = 'device.bridge.execute';
 
@@ -22,7 +22,7 @@ export const DEVICE_BRIDGE_EXECUTE_PERMISSION = 'device.bridge.execute';
  * Tool listing does not bypass Bridge.call's device grants, Formula, consent,
  * independent Veritas PRE, or durable pre-execution receipt sink.
  */
-export function createPocketIdUniversalHandler({
+export function createOidcUniversalHandler({
   issuer, resource, ownerSubject, permission = 'device.bridge.read',
   fetchImpl, resolveBridge, resolveComplianceCardProvider = null, allowedHosts, allowedOrigins = [],
   executionEnabled = false
@@ -31,11 +31,11 @@ export function createPocketIdUniversalHandler({
   if (typeof executionEnabled !== 'boolean' || permission === DEVICE_BRIDGE_EXECUTE_PERMISSION) {
     throw Error('INVALID_MCP_TOOL_SCOPE_CONFIGURATION');
   }
-  const readAuthenticator = createPocketIdAuthenticator({
+  const readAuthenticator = createOidcAuthenticator({
     issuer, resource, ownerSubject, permission, fetchImpl
   });
   const executeAuthenticator = executionEnabled
-    ? createPocketIdAuthenticator({
+    ? createOidcAuthenticator({
         issuer, resource, ownerSubject,
         permission: DEVICE_BRIDGE_EXECUTE_PERMISSION, fetchImpl
       })

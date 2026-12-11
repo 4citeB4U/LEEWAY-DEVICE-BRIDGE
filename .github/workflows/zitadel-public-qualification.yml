@@ -3,7 +3,7 @@
 # TAG: LEEWAY.ZITADEL.PUBLIC_OIDC_METADATA.QUALIFICATION
 # 5WH:
 # WHAT = Check public OIDC discovery for the owner-approved canonical issuer.
-# WHY = Avoid scheduled checks and false alerts against retired Pocket ID endpoints.
+# WHY = Avoid scheduled checks and false alerts against retired OIDC endpoints.
 # WHO = LeeWay authenticated identity-source owner; GitHub CI is observation only.
 # WHERE = .github/workflows/zitadel-public-qualification.yml.
 # WHEN = 2026-11-21.
