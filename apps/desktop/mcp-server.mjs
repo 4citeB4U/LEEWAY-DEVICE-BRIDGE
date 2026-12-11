@@ -124,24 +124,57 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       .map(([id]) => id);
     return result({
       devices,
+      // The control plane remains available when no target is enrolled.
+      bridgeStatus: 'ONLINE',
+      deviceIndependentToolsAvailable: true,
+      deviceOperations: devices.length ? 'TARGET_SCOPED' : 'NO_ENROLLED_TARGET',
       registrationState: !registryBound ? 'REGISTRATION_AUTHORITY_UNBOUND' : (devices.length ? 'TRUSTED_REGISTRY_READ' : 'NO_REGISTERED_ADAPTERS'),
       registrationAuthority: registryBound ? 'TRUSTED_RUNTIME_DEVICE_REGISTRY' : null,
       reachability: 'NOT_PROBED',
     });
   });
   server.registerTool('bridge_capabilities', { description: 'Discover current capabilities for one device; grants and verification are distinct.', inputSchema: { deviceId: z.string().min(1).max(128) } }, async ({ deviceId }) => {
+    const registryBound = deviceRegistry instanceof Map || Array.isArray(deviceRegistry);
+    const record = trustedRegistryRecord(deviceRegistry, deviceId);
+    const identityVerified = hasTrustedDeviceRegistration(deviceRegistry, bridge, deviceId);
+    const registrationState = identityVerified ? 'REGISTERED_IN_TRUSTED_RUNTIME' : 'NOT_IN_TRUSTED_RUNTIME_REGISTRY';
+    // An absent target is a normal no-device state, distinct from an outage.
+    if (!bridge.devices.has(deviceId)) {
+      return result({
+        ok: false,
+        error: 'DEVICE_NOT_CONFIGURED',
+        deviceId,
+        bridgeStatus: 'ONLINE',
+        deviceIndependentToolsAvailable: true,
+        registrationState: !registryBound ? 'REGISTRATION_AUTHORITY_UNBOUND' : 'NO_REGISTERED_ADAPTERS',
+        identityVerified: false,
+        identitySource: null,
+        executionAdmission: 'NO_TARGET_AVAILABLE',
+      });
+    }
     try {
       const discovery = await bridge.discover(deviceId);
-      const record = trustedRegistryRecord(deviceRegistry, deviceId);
-      const identityVerified = hasTrustedDeviceRegistration(deviceRegistry, bridge, deviceId);
       return result({
         ...discovery,
-        registrationState: identityVerified ? 'REGISTERED_IN_TRUSTED_RUNTIME' : 'NOT_IN_TRUSTED_RUNTIME_REGISTRY',
+        bridgeStatus: 'ONLINE',
+        registrationState,
         identityVerified,
-        identitySource: identityVerified ? record.identitySource : null,
+        identitySource: identityVerified ? record?.identitySource ?? null : null,
         executionAdmission: identityVerified ? 'NOT_CONFERRED_BY_DISCOVERY' : 'IDENTITY_UNVERIFIED',
       });
-    } catch { return result({ ok: false, error: 'DISCOVERY_FAILED' }); }
+    } catch (error) {
+      return result({
+        ok: false,
+        error: 'DISCOVERY_FAILED',
+        detail: String(error?.message ?? error).slice(0, 256),
+        deviceId,
+        bridgeStatus: 'ONLINE',
+        deviceIndependentToolsAvailable: true,
+        registrationState,
+        identityVerified,
+        executionAdmission: 'DISCOVERY_UNAVAILABLE',
+      });
+    }
   });
   // Never advertise agent-facing optical operations without an identity supplied by trusted Runtime or authenticated MCP ingress.
   const selectedCapabilities = discoveryOnly ? [...new Set(readOnlyCapabilities)] :
