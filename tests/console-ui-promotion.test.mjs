@@ -178,6 +178,6 @@ test('Creator-approved V2 preview and exact brand spelling are preserved', () =>
     const html = read(preview);
     assert.match(html, /LEEWAY™/, 'LEEWAY brand rendering is required');
     assert.match(html, /<small>INDUSTRUES<\/small>/, 'exact INDUSTRUES spelling is required');
-    assert.match(html, /Powered by LeeWay Innovations/, 'approved footer copy is required');
+    assert.match(html, /Powered by <strong>LeeWay Innovations<\/strong> — A LeeWay INDUSTRUES Product/, 'approved footer copy is required');
   }
 });
