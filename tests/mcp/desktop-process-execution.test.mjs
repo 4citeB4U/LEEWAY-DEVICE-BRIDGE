@@ -42,3 +42,18 @@ test('process execution bounds timeout and output', async t => {
     executable: 'node', arguments: ['-e', 'process.stdout.write("x".repeat(70000))'], cwd: '.', timeoutMs: 5000,
   }), /PROCESS_OUTPUT_TOO_LARGE/);
 });
+
+test('Windows app launch is advertised only on Windows and rejects invalid package identities', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'leeway-app-launch-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const adapter = new DesktopAdapter(root);
+  const capabilities = await adapter.discover();
+  assert.equal(capabilities.includes('device.apps.launch'), process.platform === 'win32');
+  assert.equal(schemas['device.apps.launch'].parse({ packageName: 'Microsoft.WindowsNotepad' }).packageName, 'Microsoft.WindowsNotepad');
+  assert.throws(() => schemas['device.apps.launch'].parse({ packageName: 'not a package' }));
+  assert.throws(() => schemas['device.apps.launch'].parse({ packageName: `a.${'x'.repeat(255)}` }));
+  await assert.rejects(
+    adapter.execute('device.apps.launch', { packageName: 'not a package' }),
+    process.platform === 'win32' ? /APP_PACKAGE_NAME_INVALID/ : /DESKTOP_APP_LAUNCH_UNSUPPORTED/,
+  );
+});
