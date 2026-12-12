@@ -21,6 +21,14 @@ async function waitFor(path,needles,{attempts=30,delayMs=10000}={}){
 
 let failed=false;
 try{
+  // Verify the public V2 entry, not merely the existing workstation page.
+  await waitFor('../',[
+    'LEEWAY-DEVICE-BRIDGE-V2-PUBLIC-ENTRY',
+    'DEVICE BRIDGE V2',
+    'INDUSTRUES',
+    'data:image/webp;base64,',
+    'Native installation is not yet enabled.'
+  ]);
   // PRIMARY: device-neutral workstation/PWA
   await waitFor('',[
     'LeeWay Device-Neutral Workstation',
