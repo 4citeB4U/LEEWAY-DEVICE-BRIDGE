@@ -94,6 +94,7 @@ jobs:
           cp docs/llm-entrypoint.json console-ui/dist/docs/llm-entrypoint.json
           mkdir -p console-ui/dist/docs/qualification
           cp docs/qualification/device-bridge-v2-creator-preview.html console-ui/dist/docs/qualification/device-bridge-v2-creator-preview.html
+          cp docs/qualification/leeway-device-bridge-v2-branded.html console-ui/dist/docs/qualification/leeway-device-bridge-v2-branded.html
           # The legacy /docs/ entry must resolve to the NEW root UI, not a second old console.
           printf '%s\n' '<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=../"><title>LeeWay Device Bridge</title><a href="../">Open the new LeeWay Device Bridge</a></html>' > console-ui/dist/docs/index.html
           test -f console-ui/dist/docs/downloads/leeway-device-bridge-android-latest.json

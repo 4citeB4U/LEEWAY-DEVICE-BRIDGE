@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+.lw-v2-workspace,
+.lw-v2-workspace__frame {
+  width: 100%;
+  height: 100dvh;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: block;
+  overflow: hidden;
+  background: #06151e;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {

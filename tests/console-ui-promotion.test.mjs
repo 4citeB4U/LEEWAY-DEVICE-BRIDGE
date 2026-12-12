@@ -89,6 +89,20 @@ test('Pages publishing path preserves legacy APK URLs', () => {
   assert.match(wf, /console-ui\/dist\/docs\/index\.html/, 'legacy docs entry redirects to new UI');
 });
 
+test('Creator-branded V2 UI replaces the authenticated Creator console', () => {
+  const app = read('console-ui/src/App.tsx');
+  const workspace = read('console-ui/src/components/LeeWayV2Workspace.tsx');
+  const branded = read('console-ui/public/qualification/leeway-device-bridge-v2-branded.html');
+  assert.match(app, /return <LeeWayV2Workspace \/>/, 'verified Creator workspace mounts V2 UI');
+  assert.match(workspace, /leeway-device-bridge-v2-branded\.html/, 'canonical asset is mounted');
+  assert.match(workspace, /sandbox=/, 'embedded UI remains browser-contained');
+  assert.match(branded, /LEEWAY™/, 'approved V2 brand is present');
+  assert.match(branded, /<small>INDUSTRUES<\/small>/, 'approved INDUSTRUES spelling is present');
+  assert.match(branded, /data-os="Windows"[\s\S]*data-os="Apple"[\s\S]*data-os="Linux"[\s\S]*data-os="Android"/, 'four OS selectors are present');
+  assert.match(branded, /Browser Extension/, 'browser extension surface is present');
+  assert.match(branded, /signing-security hold/, 'Android signing hold is preserved');
+});
+
 test('no unapproved third-party model service or API-key dependency', () => {
   const pkg = JSON.parse(read('console-ui/package.json'));
   const deps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };

@@ -28,6 +28,16 @@ LICENSE: MIT
 - **MISSING GLUE:** independent review approval and live Runtime/OIDC/onboarding deployment.
 - **NOT_EXECUTED:** physical native installation, signed Apple/Android production qualification, Formula, independent Veritas, canonical receipt write/readback, Continuum and Learning Ledger admission.
 
+## Creator-branded UI replacement
+
+- Exact attachment: `e:\leeway-device-bridge-v2-branded.html`
+- Canonical app asset: `console-ui/public/qualification/leeway-device-bridge-v2-branded.html`
+- Public qualification copy: `docs/qualification/leeway-device-bridge-v2-branded.html`
+- SHA-256: `F94A5F96499E7259DC8779BFF1E7E2BA76B53DF8D8594D2DAFDCD5ABDA1C74D1`
+- The authenticated Creator workspace now mounts this exact UI after loading, sign-in and onboarding gates.
+- Customer isolation remains intact; customer accounts route to the customer workspace.
+- The embedded UI performs no native installation and preserves the existing Android signing-security hold disclosure.
+
 ## Engineering loop
 
 - Investigate: PASS — canonical repository, branches, PR 141, PR 158 and main ruleset inspected.
