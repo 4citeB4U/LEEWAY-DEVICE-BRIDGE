@@ -70,5 +70,13 @@ export function createReceiptAuthoritySink({ endpoint, tenant, producer, workId,
     if (readback?.receipt_id !== admitted.receipt_id || readback.payload_sha256 !== payloadSha256 || readback.durable_readback !== true) {
       throw new Error('RECEIPT_AUTHORITY_READBACK_INVALID');
     }
+
+    // Return only the result independently read back
+    // from the existing receipt authority.
+    return Object.freeze({
+      receiptId: readback.receipt_id,
+      payloadSha256: readback.payload_sha256,
+      durableReadback: readback.durable_readback
+    });
   };
 }
