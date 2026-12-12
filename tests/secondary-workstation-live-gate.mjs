@@ -27,7 +27,12 @@ try{
     'DEVICE BRIDGE V2',
     'INDUSTRUES',
     'data:image/webp;base64,',
-    'Native installation is not yet enabled.'
+    'Native installation is not yet enabled.',
+    "dataset.leewayControls='ready'",
+    'Run browser diagnostics',
+    'Check package availability',
+    'Copy setup link',
+    'No debug or unapproved APK will be offered'
   ]);
   // PRIMARY: device-neutral workstation/PWA
   await waitFor('',[
