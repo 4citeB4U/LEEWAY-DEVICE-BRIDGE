@@ -21,14 +21,17 @@ const reply = (res, status, error) => {
  * resolveBridge must return a fresh, principal-scoped Bridge with owner providers.
  * This factory issues no credentials and infers no authority from an OS or device name.
  */
-export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveComplianceCardProvider = null, allowedHosts, allowedOrigins = [], discoveryOnly = false } = {}) {
+export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveComplianceCardProvider = null, allowedHosts, allowedOrigins = [], discoveryOnly = false, executeScopeResourceMetadataUrl = null } = {}) {
   if (typeof authenticate !== 'function' || typeof resolveBridge !== 'function' ||
       (resolveComplianceCardProvider !== null && typeof resolveComplianceCardProvider !== 'function') ||
       !Array.isArray(allowedHosts) || !allowedHosts.length ||
       allowedHosts.some(x => typeof x !== 'string' || !x.trim() || x.includes('*')) ||
       !Array.isArray(allowedOrigins) ||
       allowedOrigins.some(x => typeof x !== 'string' || !x.startsWith('https://') || x.includes('*')) ||
-      (typeof discoveryOnly !== 'boolean' && typeof discoveryOnly !== 'function')) {
+      (typeof discoveryOnly !== 'boolean' && typeof discoveryOnly !== 'function') ||
+      (executeScopeResourceMetadataUrl !== null &&
+        (typeof executeScopeResourceMetadataUrl !== 'string' ||
+         !/^https:\/\/[^/?#]+\/\.well-known\/oauth-protected-resource\/mcp$/.test(executeScopeResourceMetadataUrl)))) {
     throw Error('TRUSTED_MCP_HTTP_CONFIGURATION_REQUIRED');
   }
   const hosts = new Set(allowedHosts);
@@ -97,6 +100,7 @@ export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveCom
           ? ['device.health', 'device.info', 'device.directories.list', 'device.files.read', ...(process.env.LEEWAY_MODEL_HUB_URL ? ['model.hub.catalog'] : [])]
           : [],
         complianceCardProvider,
+        executeScopeResourceMetadataUrl,
         // Trust only the host-authenticated principal, never caller-supplied vision arguments.
         visionClientId: typeof principal === 'object' && principal !== null &&
           typeof principal.visionClientId === 'string' ? principal.visionClientId : null });
