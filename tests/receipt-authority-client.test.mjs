@@ -14,12 +14,13 @@ LICENSE = Existing repository terms; no new license asserted.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createReceiptAuthoritySink } from '../operator/identity/receipt-authority-client.mjs';
+import { createReceiptAuthoritySink, receiptPayloadSha256 } from '../operator/identity/receipt-authority-client.mjs';
 
 const requestId = '11111111-1111-4111-8111-111111111111';
 const evidence = { id: 'event-1', result: 'ok' };
 const bundle = { schema: 'leeway.g3-evidence-bundle.v1', requestId };
 const attestation = { schema: 'leeway.veritas.attestation.v1', requestId, verdict: 'PASS' };
+const payloadSha256 = receiptPayloadSha256(evidence);
 
 function providers() {
   return {
@@ -55,9 +56,9 @@ test('forwards request_id, evidence_bundle and veritas_attestation and verifies 
     fetchImpl: async (url, init) => {
       calls.push({ url: String(url), body: JSON.parse(init.body) });
       if (calls.length === 1) {
-        return { ok: true, json: async () => ({ receipt_id: 7, payload_sha256: 'c'.repeat(64), durable_readback: true, replayed: false }) };
+        return { ok: true, json: async () => ({ receipt_id: 7, payload_sha256: payloadSha256, durable_readback: true, replayed: false }) };
       }
-      return { ok: true, json: async () => ({ receipt_id: 7, payload_sha256: 'c'.repeat(64), durable_readback: true }) };
+      return { ok: true, json: async () => ({ receipt_id: 7, payload_sha256: payloadSha256, durable_readback: true }) };
     },
   });
   const result = await sink(evidence);
