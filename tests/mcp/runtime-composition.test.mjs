@@ -62,7 +62,7 @@ test('candidate execution seam requires the complete host-injected C3 dependency
  const replayGuard = { has: () => false, consume: () => true };
  const full = {
    deviceRegistry, adapterRegistry,
-   formulaPreGate: allow, veritasPreGate: allow,
+   formulaPreGate: allow, veritasPreGate: allow, agentGrantGate: allow,
    receiptSink, trustedIssuerRegistry, replayGuard,
    consentProvider: async () => null,
  };
@@ -74,10 +74,11 @@ test('candidate execution seam requires the complete host-injected C3 dependency
  assert.equal(actual.trustedIssuerRegistry, trustedIssuerRegistry);
  assert.equal(actual.replayGuard, replayGuard);
  assert.equal(typeof actual.consentProvider, 'function');
+ assert.equal(actual.agentGrantGate, allow);
 
  for (const key of Object.keys(full)) {
    if (key === 'deviceRegistry' || key === 'adapterRegistry' || key === 'formulaPreGate' ||
-       key === 'veritasPreGate' || key === 'receiptSink' || key === 'trustedIssuerRegistry' ||
+       key === 'veritasPreGate' || key === 'agentGrantGate' || key === 'receiptSink' || key === 'trustedIssuerRegistry' ||
        key === 'replayGuard' || key === 'consentProvider') {
      const incomplete = { ...full };
      delete incomplete[key];
@@ -92,7 +93,7 @@ test('candidate execution seam rejects authority supplied as config-shaped data'
  const base = {
    deviceRegistry: new Map([['pc-primary', { platform: 'windows' }]]),
    adapterRegistry: { adapters: [] },
-   formulaPreGate: allow, veritasPreGate: allow, receiptSink,
+   formulaPreGate: allow, veritasPreGate: allow, agentGrantGate: allow, receiptSink,
    trustedIssuerRegistry: { issuer: {} },
    replayGuard: { has: () => false, consume: () => true },
    consentProvider: async () => null,
