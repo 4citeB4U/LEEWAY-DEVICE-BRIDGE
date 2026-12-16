@@ -28,7 +28,8 @@
     "androidSecondaryWorkstationGuide": "./ANDROID-SECONDARY-WORKSTATION.md",
     "deviceOperatorContract": "./DEVICE-OPERATOR.md",
     "platformAdapterContract": "../contracts/platform-adapter.schema.json",
-    "platformAdapterRegistry": "../operator/adapter-registry.json"
+    "platformAdapterRegistry": "../operator/adapter-registry.json",
+    "deviceStateWorkflowGuide": "./DEVICE-STATE-WORKFLOW.md"
   },
   "phoneRuntime": {
     "required": false,

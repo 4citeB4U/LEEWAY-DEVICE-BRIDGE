@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
+import { planWorkflow } from '../../operator/state-workflow.mjs';
 import { Bridge, schemas } from '../../packages/protocol/index.mjs';
 import {
   LEEWAY_MCP_INSTRUCTIONS,
@@ -117,6 +118,26 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     enforcementBoundary: 'CLIENT_GUIDANCE_AND_EXISTING_RUNTIME_ADMISSION',
     contract: LEEWAY_OPERATING_CONTRACT,
   }));
+  server.registerTool('device_workflow_plan', {
+    description: 'Evaluate a bounded workflow against a caller-supplied snapshot. Returns proposals only. No device observation or execution is verified.',
+    inputSchema: {
+      deviceId: z.string().min(1).max(128),
+      sequence: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+      values: z.record(z.string().max(128), z.union([z.string().max(1024), z.number(), z.boolean()])),
+      steps: z.array(z.object({
+        id: z.string().min(1).max(128),
+        capability: z.string().min(1).max(128),
+        when: z.object({ key: z.string().min(1).max(128), equals: z.union([z.string().max(1024), z.number(), z.boolean()]) })
+      })).max(100)
+    }
+  }, async ({deviceId, sequence, values, steps}) => {
+    try {
+      return result({state:'SIMULATION_ONLY', observationAuthority:'CALLER_SUPPLIED',
+        proposals:planWorkflow(steps, {deviceId, sequence, values}), execution:'NOT_RUN'});
+    } catch (error) {
+      return result({ok:false, error:error.message});
+    }
+  });
   server.registerTool('bridge_devices', { description: 'List configured adapters only when their device ID also exists in the trusted Runtime device registry. Configuration alone is not registration, and registration does not prove live reachability.', inputSchema: {} }, async () => {
     const registryBound = deviceRegistry instanceof Map || Array.isArray(deviceRegistry);
     const devices = trustedRegistryEntries(deviceRegistry)
