@@ -1,4 +1,16 @@
 /*
+LEX
+HEADER — WHO / WHAT / WHEN / WHERE / HOW / WHY
+Who: Lex (Codex)
+What: Integrate the original Receipt canonical encoder and immutable evidence snapshot
+When: 2026-12-16 21:02 CST, 21:00 cycle
+Where: Device Bridge #165, operator/identity/receipt-authority-client.mjs
+How: Apply Robert's exact encoder and snapshot before any provider await
+Why: Bind the same evidence to the signed request and receipt readback
+Engineering Loop Maintained: INVESTIGATE → DIAGNOSE → PLAN → IMPLEMENT → TEST → VALIDATE → REPAIR → RETEST → VERIFY → EVIDENCE → CHECKPOINT → CONTINUE
+LeeWay Standards Upheld: Original ownership, signed authority boundaries, zero overwrite
+*/
+/*
 LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.RECEIPT.AUTHORITY.CLIENT
 TAG: LEEWAY.DB13.STRICT_RECEIPT_CONTRACT.V1
@@ -14,16 +26,68 @@ AUTHORITY = Client adapter only; never a signer, Veritas issuer, Formula evaluat
 */
 
 import { createHash } from 'node:crypto';
+import { types } from 'node:util';
 
 const IDENT = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/;
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function canonical(value) {
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  if (value !== null && typeof value === 'object') {
-    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
-  }
-  return JSON.stringify(value);
+function scalarString(s) {
+  if (!s.isWellFormed()) throw new Error('UNPAIRED_SURROGATE');
+  return JSON.stringify(s);
+}
+function codePointCompare(a,b) {
+  const aa=Array.from(a,c=>c.codePointAt(0)),bb=Array.from(b,c=>c.codePointAt(0));
+  for(let i=0;i<Math.min(aa.length,bb.length);i++) if(aa[i]!==bb[i]) return aa[i]-bb[i];
+  return aa.length-bb.length;
+}
+function numberForWire(n) {
+  if (!Number.isFinite(n)) throw new Error('NONFINITE');
+  const s=JSON.stringify(n);
+  if (/^-?\d+$/.test(s)) return s;
+  const sign=s[0]==='-'?'-':''; const [mant,exp='0']=s.replace(/^-/,'').split('e');
+  const decimal=mant.indexOf('.')===-1?mant.length:mant.indexOf('.');
+  const digits=mant.replace('.',''); const first=digits.search(/[1-9]/);
+  if(first===-1) return sign+'0.0';
+  const exponent=Number(exp)+decimal-first-1;
+  const coeff=digits.slice(first).replace(/0+$/,'');
+  if(exponent < -4 || exponent >= 16) return sign+coeff[0]+(coeff.length>1?'.'+coeff.slice(1):'')+'e'+(exponent<0?'-':'+')+String(Math.abs(exponent)).padStart(2,'0');
+  const point=exponent+1;
+  if(point<=0) return sign+'0.'+'0'.repeat(-point)+coeff;
+  if(point>=coeff.length) return sign+coeff+'0'.repeat(point-coeff.length)+'.0';
+  return sign+coeff.slice(0,point)+'.'+coeff.slice(point);
+}
+function canonical(v) {
+  if(v===null) return 'null';
+  if(typeof v==='string') return scalarString(v);
+  if(typeof v==='boolean') return v?'true':'false';
+  if(typeof v==='number') return numberForWire(v);
+  if(Array.isArray(v)) return '['+v.map(canonical).join(',')+']';
+  if(typeof v==='object') return '{'+Object.keys(v).sort(codePointCompare).map(k=>scalarString(k)+':'+canonical(v[k])).join(',')+'}';
+  throw new Error('NON_JSON');
+}
+
+function snapshotEvidence(value, ancestors = new Set()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value !== 'object' || types.isProxy(value) || ancestors.has(value)) throw new Error('RECEIPT_EVIDENCE_INVALID');
+  const array = Array.isArray(value);
+  if (Object.getPrototypeOf(value) !== (array ? Array.prototype : Object.prototype)) throw new Error('RECEIPT_EVIDENCE_INVALID');
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  const keys = Reflect.ownKeys(descriptors);
+  if (keys.some(k => typeof k !== 'string')) throw new Error('RECEIPT_EVIDENCE_INVALID');
+  if (array && (keys.length !== value.length + 1 || !keys.includes('length'))) throw new Error('RECEIPT_EVIDENCE_INVALID');
+  const copy = array ? [] : {};
+  ancestors.add(value);
+  try {
+    for (const key of keys) {
+      if (array && key === 'length') continue;
+      if (array && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length)) throw new Error('RECEIPT_EVIDENCE_INVALID');
+      const d = descriptors[key];
+      if (!d.enumerable || !Object.hasOwn(d, 'value')) throw new Error('RECEIPT_EVIDENCE_INVALID');
+      Object.defineProperty(copy, key, { value: snapshotEvidence(d.value, ancestors), enumerable: true, writable: false, configurable: false });
+    }
+    return Object.freeze(copy);
+  } finally { ancestors.delete(value); }
 }
 
 export function receiptPayloadSha256(evidence) {
@@ -80,7 +144,8 @@ export function createReceiptAuthoritySink({
   provider('RECEIPT_EVIDENCE_BUNDLE', evidenceBundleProvider);
   if (typeof fetchImpl !== 'function') throw new Error('RECEIPT_AUTHORITY_FETCH_REQUIRED');
 
-  return async function receiptAuthoritySink(evidence) {
+  return async function receiptAuthoritySink(input) {
+    const evidence = snapshotEvidence(input);
     const eventId = evidence?.id;
     if (typeof eventId !== 'string' || !IDENT.test(eventId)) throw new Error('RECEIPT_EVENT_ID_INVALID');
     const payloadSha256 = receiptPayloadSha256(evidence);
@@ -112,7 +177,7 @@ export function createReceiptAuthoritySink({
       evidence_bundle: evidenceBundle,
       request_id: requestId,
     });
-    if (!Number.isInteger(admitted?.receipt_id) || admitted.payload_sha256 !== payloadSha256 || admitted.durable_readback !== true) {
+    if (!Number.isSafeInteger(admitted?.receipt_id) || admitted.receipt_id <= 0 || admitted.payload_sha256 !== payloadSha256 || admitted.durable_readback !== true) {
       throw new Error('RECEIPT_AUTHORITY_ADMISSION_INVALID');
     }
     const readbackEnvelope = await admissionEnvelopeProvider({
