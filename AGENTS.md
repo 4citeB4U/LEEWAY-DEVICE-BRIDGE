@@ -1,3 +1,17 @@
+<!--
+LEEWAY HEADER — DO NOT REMOVE
+REGION: LEEWAY.DEVICE_BRIDGE.AGENT_ADMISSION
+TAG: LEEWAY.DEVICE_BRIDGE.AGENTS.ENTRYPOINT
+5WH:
+WHAT = Establish the LeeWay Standards admission and Agent Lee delivery contract for Device Bridge.
+WHY = Require every contributor and runtime operation to enter through canonical LeeWay governance.
+WHO = Creator/Human Authority, LeeWay Standards, and authenticated Device Bridge contributors.
+WHERE = AGENTS.md in 4citeB4U/LEEWAY-DEVICE-BRIDGE.
+WHEN = 2026-12-14 scope repair.
+HOW = Read Standards, bind the 12-stage engineering loop, and preserve separate device/provider authority.
+AUTHORITY: LeeWay Standards governs; Device Bridge owns native execution only.
+-->
+
 # LeeWay Device Bridge — Agent Contract
 
 Authority: Creator/Human Authority > LeeWay Standards > Root of Trust > Runtime Fabric > Agent Lee > Harness > Formula > skills/MCPs/tools > execution > Veritas > receipt > Learning Ledger.
