@@ -29,7 +29,7 @@ test('existing HTTP service reaches SDK, real signed Runtime binding and origina
     const adapter = createLDWMDWebGPUAdapter({device, deviceId: 'fixture-device', capacityBytes: 1024});
     const database = new LeeWayDeviceWorkingMemoryDatabase({deviceId: 'fixture-device', deviceGeneration: 'fixture-generation',
       totalVramBytes: 1024, hardwareAdapter: adapter});
-    const f = await createInferenceFixture({principal: {clientId: 'registered-client'}, memoryFactory: s =>
+    const f = await createInferenceFixture({principal: {clientId: 'registered-client', tenantId: 'fixture-tenant'}, memoryFactory: s =>
       prepareLDWMDWebGPUBufferLease({device, database, adapter, requestHash: s.requestHash,
         leaseId: s.permit.body.leaseId, generation: 'fixture-generation', budgetBytes: 1024, specs: [{bytes: 64, usage: 136}]})});
     const plan = syntheticModelPlan();
@@ -63,7 +63,7 @@ test('existing HTTP service reaches SDK, real signed Runtime binding and origina
     const root = await mkdtemp(join(tmpdir(), 'leeway-full-gpu-')), preferenceFile = join(root, 'preferences.json');
     setGpuPreference(true, {file: preferenceFile});
     const server = await listenGpuService({port: 0, platform: 'linux', preferenceFile, inferenceProvider: provider,
-      authenticateClient: async ({request}) => request.headers.authorization === 'Bearer diagnostic-token' ? {clientId: 'registered-client'} : null});
+      authenticateClient: async ({request}) => request.headers.authorization === 'Bearer diagnostic-token' ? {clientId: 'registered-client', tenantId: 'fixture-tenant'} : null});
     t.after(async () => { await new Promise(resolve => server.close(resolve)); await rm(root, {recursive: true, force: true}); });
     const base = 'http://127.0.0.1:' + server.address().port;
     const capability = await fetch(base + '/v1/capabilities').then(r => r.json()); assert.equal(capability.gpuVerified, true);
@@ -81,14 +81,14 @@ test('existing HTTP service reaches SDK, real signed Runtime binding and origina
     assert.match(result.executionBinding.commitAttestationSha256, /^[a-f0-9]{64}$/);
     const {createQualifiedGpuClient} = await load(modelHubRoot, 'src/qualified-gpu-client.mjs');
     const hubClient = createQualifiedGpuClient({endpoint: base,
-      authenticateGpuRequest: async () => ({clientId: 'registered-client', headers: {authorization: 'Bearer diagnostic-token'}}),
+      authenticateGpuRequest: async () => ({clientId: 'registered-client', tenantId: 'fixture-tenant', headers: {authorization: 'Bearer diagnostic-token'}}),
       verifyGpuQualification: async ({capabilities}) => capabilities.receiptId === 'DIAGNOSTIC_FIXTURE_ONLY',
       verifyGpuResult: async ({result: answer, request}) => answer.executionBinding.requestId === request.requestId &&
         /^[a-f0-9]{64}$/.test(answer.executionBinding.receiptLedgerReceiptSha256)});
     assert.equal((await hubClient.capabilities()).gpuInferenceQualified, true);
     const hubActivation = await hubClient.activateModel({modelId: 'fixture-model'});
     const hubAnswer = await hubClient.generate({modelId: 'fixture-model', prompt: 'a', sessionId: hubActivation.sessionId,
-      maxNewTokens: 1}, {expectedClientId: hubActivation.clientId});
+      maxNewTokens: 1}, {expectedClientId: hubActivation.clientId, expectedTenantId: hubActivation.tenantId});
     assert.equal(hubAnswer.text, '4'); assert.equal(hubAnswer.verification, 'TRUSTED_CONSUMER_VERIFIED');
     assert.equal(hubAnswer.modelGraphTimings.graphAfterLoadMs,5);
     assert.equal(hubAnswer.modelGraphTimings.modelLoadAndGraphMs,17);

@@ -18,7 +18,7 @@ The host passes `inferenceProvider` and `authenticateClient` to
 `createGpuService` or `listenGpuService`. The provider implements `capabilities`,
 `activateModel` and `generate`. The GPU SDK factory
 `createLeeWayGpuInferenceProvider` implements this interface around the existing
-LeeWay graph. The authentication adapter returns the verified `clientId`;
+LeeWay graph. The authentication adapter returns the verified `clientId` and `tenantId` from the original trusted host authority;
 request JSON cannot provide its own identity, URLs, callbacks or authority.
 
 This is a trusted deployment composition contract, not a claim that the generic
@@ -48,7 +48,7 @@ on a phone. Remote clients require the existing authorized device transport.
 
 The existing owner switch controls requested use. OFF refuses new governed
 requests and cancels active requests. ON does not replace request authorization.
-Client disconnection also cancels the request. JSON, origins, IDs and body/token
+Client disconnection also requests cancellation. Before provider invocation, failure means `NOT_DISPATCHED`; after invocation, a failure reports `UNKNOWN_RECONCILE` and `dispatchAccepted: null`, not proof that the provider stopped. Reconcile through the original authority before retrying. JSON, origins, IDs and body/token
 budgets are checked before invoking the trusted provider.
 
 The provider must verify signed qualification and the complete Runtime chain.

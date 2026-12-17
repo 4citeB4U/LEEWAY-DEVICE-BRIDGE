@@ -28,7 +28,7 @@ async function fixture(t, {enabled = true, authenticateClient, generate, provide
         executionBinding: {requestId, sessionId, ...Object.fromEntries(hashes.map(key => [key, H]))}};
     }
   } : null;
-  const authenticate = authenticateClient || (async ({request}) => request.headers.authorization === 'Bearer diagnostic-test-token' ? {clientId: 'registered-client'} : null);
+  const authenticate = authenticateClient || (async ({request}) => request.headers.authorization === 'Bearer diagnostic-test-token' ? {clientId: 'registered-client', tenantId: 'fixture-tenant'} : null);
   const server = await listenGpuService({port: 0, preferenceFile, inferenceProvider: binding, authenticateClient: authenticate});
   t.after(async () => { await new Promise(resolve => server.close(resolve)); await rm(root, {recursive: true, force: true}); });
   const base = 'http://127.0.0.1:' + server.address().port;
