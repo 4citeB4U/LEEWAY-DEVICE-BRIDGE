@@ -56,7 +56,7 @@ test('real Runtime and GPU SDK bind via signed owner enrollment, never preview f
  const input={runtimeRoot,gpuRoot,platform:'win32',deviceId:'diagnostic-device',
   models:[{modelId:'fixture-model',plan}],qualification,
   providers:f.providers,trust:f.trust,
-  authenticateClient:async()=>({clientId:'fixture-client'}),
+  authenticateClient:async()=>({clientId:'fixture-client',tenantId:'fixture-tenant'}),
   deviceProvider:{async getDevice(){return {lost:new Promise(()=>{})};}},
   preferenceFile:join(temp,'preferences.json'),
   recoveryProvider:{async verifyFreshProcessRecovery({enrollmentReceiptSha256}){
