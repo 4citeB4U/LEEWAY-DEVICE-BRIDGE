@@ -39,6 +39,7 @@ export function createInferenceRoutes({provider, authenticateClient, enabled, re
       return true;
     }
     if (!operation || req.method !== 'POST') return false;
+    let providerInvoked = false;
     const controller = new AbortController();
     pending.add(controller);
     const cancel = () => { if (!res.writableFinished) controller.abort(); };
@@ -50,7 +51,10 @@ export function createInferenceRoutes({provider, authenticateClient, enabled, re
       if (req.headers['content-type']?.split(';')[0] !== 'application/json')
         throw Object.assign(Error('GPU_INFERENCE_JSON_REQUIRED'), {httpStatus: 415});
       const identity = await authenticate({request: req, operation, signal: controller.signal});
-      if (!ID.test(identity?.clientId || '')) throw Object.assign(Error('GPU_CLIENT_AUTHENTICATION_REQUIRED'), {httpStatus: 401});
+      if (typeof identity?.clientId !== 'string' || !ID.test(identity.clientId) ||
+          typeof identity?.tenantId !== 'string' || !ID.test(identity.tenantId))
+        throw Object.assign(Error('GPU_CLIENT_AUTHENTICATION_REQUIRED'), {httpStatus: 401});
+      const client = Object.freeze({clientId: identity.clientId, tenantId: identity.tenantId});
       if (!enabled()) throw Object.assign(Error('GPU_SERVICE_OPTED_OUT'), {httpStatus: 403});
       const value = await body(req);
       const allowed = operation === 'activate' ? new Set(['modelId']) : new Set(['modelId', 'prompt', 'requestId', 'sessionId', 'maxNewTokens']);
@@ -59,7 +63,10 @@ export function createInferenceRoutes({provider, authenticateClient, enabled, re
           ['requestId', 'sessionId'].some(key => value[key] !== undefined && !ID.test(value[key])) ||
           (value.maxNewTokens !== undefined && (!Number.isSafeInteger(value.maxNewTokens) || value.maxNewTokens < 1 || value.maxNewTokens > 64)))
         throw Object.assign(Error('GPU_INFERENCE_REQUEST_INVALID'), {httpStatus: 400});
-      const result = await (operation === 'activate' ? activate : generate)(value, {client: Object.freeze({clientId: identity.clientId}), signal: controller.signal});
+      if (controller.signal.aborted) throw Error('GPU_INFERENCE_CANCELLED');
+      if (!enabled()) throw Object.assign(Error('GPU_SERVICE_OPTED_OUT'), {httpStatus: 403});
+      providerInvoked = true;
+      const result = await (operation === 'activate' ? activate : generate)(value, {client, signal: controller.signal});
       if (controller.signal.aborted || !enabled()) throw Error('GPU_INFERENCE_CANCELLED');
       if (result?.serviceId !== SERVICE || result.modelId !== value.modelId || result.backend !== 'LEEWAY_GPU')
         throw Error('GPU_INFERENCE_RESULT_IDENTITY_MISMATCH');
@@ -78,7 +85,10 @@ export function createInferenceRoutes({provider, authenticateClient, enabled, re
       reply(res, 200, result);
     } catch (error) {
       const code = /^[A-Z0-9_]+$/.test(error?.code || error?.message || '') ? (error.code || error.message) : 'GPU_INFERENCE_FAILED';
-      if (!res.destroyed) reply(res, error.httpStatus || 503, {code, dispatchAccepted: false});
+      if (!res.destroyed) reply(res, error.httpStatus || 503, {code,
+        dispatchAccepted: providerInvoked ? null : false,
+        providerInvocation: providerInvoked ? 'INVOKED' : 'NOT_INVOKED',
+        effectState: providerInvoked ? 'UNKNOWN_RECONCILE' : 'NOT_DISPATCHED'});
     } finally { pending.delete(controller); req.removeListener('aborted', cancel); res.removeListener('close', cancel); }
     return true;
   }});
