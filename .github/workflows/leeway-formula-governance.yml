@@ -1,0 +1,33 @@
+# LEEWAY HEADER — DO NOT REMOVE
+# DISCOVERY_PIPELINE: Voice → Intent → Location → Vertical → Ranking → Render
+# REGION: LEEWAY.GOVERNANCE.FORMULA
+# TAG: LEEWAY.GOVERNANCE.FORMULA.DOCUMENT_CI
+# 5WH:
+# WHAT = Run mandatory Formula governance documentation validation and regressions.
+# WHY = Prevent marker-only governance from passing the existing admission check.
+# WHO = LEEWAY-DEVICE-BRIDGE maintainers under LeeWay Standards.
+# WHERE = .github/workflows/leeway-formula-governance.yml
+# WHEN = 2026-12-14 review repair.
+# HOW = Existing Node verifier followed by isolated negative tests.
+# LICENSE: Existing repository and file terms remain unchanged.
+name: LeeWay Formula Governance
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify mandatory governance documents
+        run: node scripts/verify-universal-formula-governance.mjs
+      - name: Run governance content regression tests
+        run: node --test scripts/verify-universal-formula-governance.test.mjs
