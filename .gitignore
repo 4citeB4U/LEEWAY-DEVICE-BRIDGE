@@ -7,3 +7,7 @@ local.properties
 apps/android/.kotlin/
 node_modules/
 .bridge-local/
+
+# Browser packing outputs; the PEM is private signing material and must never ship.
+apps/extension.pem
+apps/extension.crx
