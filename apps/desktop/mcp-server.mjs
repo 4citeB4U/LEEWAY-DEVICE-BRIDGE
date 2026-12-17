@@ -242,6 +242,7 @@ export function createProductionAdmission(devices, providers = {}) {
     veritasPreGate: providers.veritasPreGate ?? null,
     consentProvider: providers.consentProvider ?? null,
     formulaPreGate: providers.formulaPreGate ?? null,
+    agentGrantGate: providers.agentGrantGate ?? null,
   });
 }
 
@@ -286,6 +287,7 @@ export async function createConfiguredBridge(configPath, runtimeInput = null) {
     // Without an injected Runtime composition, C3 deliberately denies all execution.
     admission,
     complianceCardGate: runtimeComposition?.complianceCardGate ?? null,
+    agentGrantGate: runtimeComposition?.agentGrantGate ?? null,
     deviceRegistry: runtimeComposition?.deviceRegistry ?? null,
     receiptSink: runtimeComposition?.receiptSink ?? (evidence => fs.appendFile(receiptPath, JSON.stringify(evidence) + '\n', { mode: 0o600 })),
   });

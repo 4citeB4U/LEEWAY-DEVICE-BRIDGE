@@ -2,7 +2,7 @@
 // C3 mode builds the canonical Device Bridge admission gate from existing owner providers;
 // direct mode is reserved for a Runtime Fabric callback that already owns that complete gate.
 const COMPOSITION_KEYS = new Set([
-  'admission', 'receiptSink', 'formulaPreGate', 'veritasPreGate', 'consentProvider',
+  'admission', 'receiptSink', 'formulaPreGate', 'veritasPreGate', 'consentProvider', 'agentGrantGate',
   'deviceRegistry', 'adapterRegistry', 'trustedIssuerRegistry', 'replayGuard',
   'complianceCardGate', 'complianceCardProvider', 'visionProviders', 'visionClientId',
 ]);
@@ -58,7 +58,7 @@ export function requireTrustedRuntimeComposition(input = {}) {
     !['admission', 'receiptSink', 'complianceCardGate', 'complianceCardProvider', 'visionProviders', 'visionClientId'].includes(key));
   if (direct === c3 || (direct && directHasProviderFields) ||
       (!direct && !c3) ||
-      ['formulaPreGate', 'veritasPreGate', 'consentProvider', 'complianceCardGate', 'complianceCardProvider'].some(key =>
+      ['formulaPreGate', 'veritasPreGate', 'consentProvider', 'agentGrantGate', 'complianceCardGate', 'complianceCardProvider'].some(key =>
         key in values && typeof values[key] !== 'function')) {
     throw new Error('TRUSTED_RUNTIME_COMPOSITION_REQUIRED');
   }
@@ -125,7 +125,7 @@ export function requireHostInjectedC3Composition(input = {}) {
   if (!isReplayGuard(composition.replayGuard)) {
     throw new Error('TRUSTED_RUNTIME_REPLAY_GUARD_REQUIRED');
   }
-  for (const key of ['formulaPreGate', 'veritasPreGate', 'consentProvider', 'receiptSink']) {
+  for (const key of ['formulaPreGate', 'veritasPreGate', 'consentProvider', 'agentGrantGate', 'receiptSink']) {
     if (typeof composition[key] !== 'function') {
       throw new Error(`TRUSTED_RUNTIME_${key.replace(/[A-Z]/g, letter => '_' + letter).toUpperCase()}_REQUIRED`);
     }
