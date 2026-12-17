@@ -92,7 +92,8 @@ function snapshotEvidence(value, ancestors = new Set()) {
 
 export function receiptPayloadSha256(evidence) {
   if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) throw new Error('RECEIPT_EVIDENCE_INVALID');
-  return createHash('sha256').update(canonical(evidence), 'utf8').digest('hex');
+  // Public hash callers must use the same validated JSON domain as the sink.
+  return createHash('sha256').update(canonical(snapshotEvidence(evidence)), 'utf8').digest('hex');
 }
 
 function loopbackEndpoint(value) {
