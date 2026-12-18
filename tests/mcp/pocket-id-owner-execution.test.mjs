@@ -19,6 +19,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { Bridge } from '../../packages/protocol/index.mjs';
 import { createPocketIdUniversalHandler } from '../../operator/identity/create-pocket-id-universal-handler.mjs';
 import { startUniversalPocketIdMcp } from '../../operator/identity/start-universal-pocket-id-mcp.mjs';
+import { createSkillSource } from './skill-source-fixture.mjs';
 
 function signedOwnerFixture() {
   const issuer = 'https://id.qualified-example.test';
@@ -47,6 +48,7 @@ function signedOwnerFixture() {
 
 async function harness(t, { executionEnabled }) {
   const auth = signedOwnerFixture();
+  const skillSource = await createSkillSource(t);
   const actions = [], receipts = [];
   const bridge = new Bridge([{
     id: 'desktop-test-node',
@@ -67,6 +69,7 @@ async function harness(t, { executionEnabled }) {
   const url = new URL('http://127.0.0.1:' + server.address().port + '/mcp');
   server.on('request', createPocketIdUniversalHandler({
     ...auth, executionEnabled, allowedHosts: [url.host],
+    resolveSkillSource: async () => skillSource,
     resolveBridge: async principal => principal?.subject === auth.ownerSubject ? bridge : null
   }));
   const clients = [];
@@ -80,6 +83,8 @@ async function harness(t, { executionEnabled }) {
     await client.connect(new StreamableHTTPClientTransport(url, {
       requestInit: { headers: { Authorization: 'Bearer ' + token, 'x-leeway-skill-session-id': randomUUID() } }
     }));
+    const bootstrap = decoded(await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} }));
+    assert.ok(bootstrap.state === 'BOOTSTRAP_LOADED', JSON.stringify(bootstrap));
     return client;
   }
   return { auth, url, connect, actions, receipts };
