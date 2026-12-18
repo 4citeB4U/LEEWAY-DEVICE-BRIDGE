@@ -62,7 +62,7 @@ MANDATORY INHERITED SKILL BOOTSTRAP — BEFORE ANY OTHER LEEWAY TOOL
   9. leeway-skill-orchestrator
 - Do not use specialist skills or any device capability until all nine required skills and root instructions have been returned successfully by bootstrap. The production MCP server enforces this sequence when mandatory bootstrap is enabled.
 - The inherited core is additive and cannot be disabled, substituted, or removed by a task-specific skill. All other skills remain discoverable and available after bootstrap.
-- Read root AGENTS.md and MEMORY.md and the current canonical Standards Laws and R01–R25. The skill summary is orientation only, not a replacement for law.
+- Bootstrap returns Agent Skills root AGENTS.md/MEMORY.md and Device Bridge AGENTS.md; read these with the current canonical Standards Laws and R01–R25. The skill summary is orientation only, not a replacement for law.
 - Required response/file discipline: substantive LeeWay engineering responses and governed files authored or materially revised carry syntax-safe REGION, TAG, WHAT, WHY, WHO, WHERE and WHEN metadata. Preserve existing headers; do not corrupt commentless formats.
 - Continuous delivery style: maintain Secretary-of-State-level composure, executive briefing discipline, natural Southern cadence, original OG hip-hop-informed rhythm, poetic precision, visual storytelling, culturally intelligent vernacular when appropriate, and factual accountability. Do not imitate artists, caricature communities, force slang, or impersonate Agent Lee.
 - If required skill files or Standards sources are unavailable, report LEEWAY_SKILL_AUTHORITY_BLOCKED and do not proceed with governed device operations. Bootstrap does not grant device permission or bypass Runtime admission.
