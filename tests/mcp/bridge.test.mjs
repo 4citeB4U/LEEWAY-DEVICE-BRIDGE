@@ -1,3 +1,15 @@
+/*
+LEEWAY HEADER — DO NOT REMOVE
+REGION: LEEWAY.DEVICE.BRIDGE.MCP_TEST
+TAG: TEST.MCP.PRODUCTION_SKILL_BOOTSTRAP.V1
+5WH:
+WHAT = Test production Device Bridge MCP bootstrap and fail-closed C3 behavior.
+WHY = Ensure mandatory skills load before tool use without granting execution authority.
+WHO = LeeWay Device Bridge maintainers and CI.
+WHERE = tests/mcp/bridge.test.mjs
+WHEN = 2026-12-18
+HOW = Real SDK stdio client, temporary configured skill source and deny-by-default Runtime admission.
+*/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
