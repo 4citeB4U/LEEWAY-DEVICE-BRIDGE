@@ -66,26 +66,14 @@ test('production Device Bridge MCP blocks tools until all mandatory skills are r
 
   const bootstrap = await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} });
   const bootstrapData = JSON.parse(bootstrap.content[0].text);
-  assert.equal(bootstrapData.state, 'SKILL_LOAD_REQUIRED');
-  assert.deepEqual(bootstrapData.requiredSkillIds, requiredSkillIds);
-
-  const listing = await client.callTool({
-    name: 'skills_list',
-    arguments: { deviceId: device.id, arguments: { query: '', offset: 0, limit: 100 } },
-  });
-  const catalog = JSON.parse(listing.content[0].text);
-  assert.equal(catalog.ok, true);
-  for (const skillId of requiredSkillIds) {
-    const entry = catalog.result.skills.find(skill => skill.skillId === skillId);
-    assert.ok(entry, `missing mandatory skill ${skillId}`);
-    const read = await client.callTool({
-      name: 'skills_read',
-      arguments: { deviceId: device.id, arguments: { skillId, expectedSha256: entry.sha256 } },
-    });
-    const value = JSON.parse(read.content[0].text);
-    assert.equal(value.ok, true);
-    assert.equal(value.result.referenceOnly, true);
-    assert.match(value.result.content, new RegExp(`name: ${skillId}`));
+  assert.equal(bootstrapData.state, 'BOOTSTRAP_LOADED');
+  assert.deepEqual(bootstrapData.loadedSkillIds.sort(), requiredSkillIds.slice().sort());
+  assert.equal(bootstrapData.sourceReadState, 'READ_BACK_HASH_VERIFIED');
+  assert.equal(bootstrapData.workflowExecuted, false);
+  for (const skill of bootstrapData.skills) {
+    assert.ok(requiredSkillIds.includes(skill.skillId));
+    assert.match(skill.content, new RegExp(`name: ${skill.skillId}`));
+    assert.match(skill.sha256, /^[a-f0-9]{64}$/);
   }
 
   const allowed = await client.callTool({ name: 'device_health', arguments: { deviceId: device.id, arguments: {} } });
