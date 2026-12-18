@@ -79,7 +79,7 @@ async function fixture(t, options = {}) {
       requestInit: { headers: { Authorization:'Bearer '+token, 'x-leeway-skill-session-id': randomUUID() } }
     }));
     const bootstrap = decode(await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} }));
-    assert.equal(bootstrap.state, 'BOOTSTRAP_LOADED');
+    assert.equal(bootstrap.state, 'BOOTSTRAP_LOADED', JSON.stringify(bootstrap));
     assert.equal(bootstrap.loadedSkillIds.length, 9);
     return client;
   }
