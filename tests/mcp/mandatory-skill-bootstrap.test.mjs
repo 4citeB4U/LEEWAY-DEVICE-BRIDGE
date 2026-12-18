@@ -42,6 +42,8 @@ test('production Device Bridge MCP blocks tools until all mandatory skills are r
   const skillsRoot = path.join(root, 'skills');
   await fs.mkdir(workspace);
   await fs.mkdir(skillsRoot);
+  await fs.writeFile(path.join(root, 'AGENTS.md'), '# Test Agent Skills instructions');
+  await fs.writeFile(path.join(root, 'MEMORY.md'), '# Test Agent Skills memory');
   for (const skillId of requiredSkillIds) {
     const dir = path.join(skillsRoot, skillId);
     await fs.mkdir(dir);
@@ -79,7 +81,7 @@ test('production Device Bridge MCP blocks tools until all mandatory skills are r
   assert.equal(bootstrapData.sourceReadState, 'READ_BACK_HASH_VERIFIED');
   assert.match(bootstrapData.policySha256, /^[a-f0-9]{64}$/);
   assert.equal(bootstrapData.rootInstructionReadState, 'READ_BACK_HASHED');
-  assert.deepEqual(bootstrapData.rootInstructions.map(item => item.path), ['AGENTS.md', 'MEMORY.md']);
+  assert.deepEqual(bootstrapData.rootInstructions.map(item => item.path), ['AGENTS.md', 'MEMORY.md', 'DEVICE_BRIDGE/AGENTS.md']);
   assert.ok(bootstrapData.rootInstructions.every(item => /^[a-f0-9]{64}$/.test(item.sha256)));
   assert.equal(bootstrapData.workflowExecuted, false);
   for (const skill of bootstrapData.skills) {
