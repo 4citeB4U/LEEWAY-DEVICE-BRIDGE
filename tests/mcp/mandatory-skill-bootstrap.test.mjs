@@ -48,6 +48,13 @@ test('production Device Bridge MCP blocks tools until all mandatory skills are r
     await fs.writeFile(path.join(dir, 'SKILL.md'),
       `---\nname: ${skillId}\ndescription: Mandatory test skill\n---\n# ${skillId}\n\nSynthetic bootstrap fixture.`);
   }
+  const configRoot = path.join(root, 'config');
+  await fs.mkdir(configRoot);
+  await fs.writeFile(path.join(configRoot, 'mandatory-skill-bootstrap.v1.json'), JSON.stringify({
+    policy_id: 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1',
+    schema_version: '1.0.0',
+    mandatory_skill_ids: requiredSkillIds,
+  }));
 
   const adapter = new DesktopAdapter(workspace, { skillsRoot });
   const device = { id: 'agent-skills-host', grants: ['skills.list', 'skills.read', 'device.health'], adapter };
