@@ -49,6 +49,7 @@ CONTINUITY AND PRESERVATION
 
 MANDATORY INHERITED SKILL BOOTSTRAP — BEFORE ANY OTHER LEEWAY TOOL
 - Every LeeWay-connected client MUST call leeway_skill_bootstrap as its first MCP tool call.
+- Stateless HTTP MCP clients MUST generate a unique opaque session ID (16–128 characters from A–Z, a–z, 0–9, dot, underscore, colon or hyphen) and send it as X-LeeWay-Skill-Session-Id on every tools/call request. Bootstrap state is bound to the authenticated principal/token plus this session ID, expires after four hours of inactivity, and resets on server restart; after reset the client must bootstrap again.
 - Then load the following non-removable session core through skills.list and skills.read, using the exact SHA-256 returned by skills.list:
   1. leeway-engineering-master
   2. leeway-standards-enforcer
