@@ -1,13 +1,17 @@
-# LeeWay Device Bridge — canonical Agent Skills and file transfer boundary
-<!-- LEEWAY HEADER — DO NOT REMOVE -->
+<!--
+LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.C3.SKILLS_AND_FILE_PARITY
-TAG: LEEWAY.C3.SKILLS_READONLY_AND_RECONNECTABLE_FILE_TRANSFER_V1
-WHO: LeeWay Industries; WHAT: Reuse canonical Skills and extend Desktop Commander file parity.
-WHEN: 2026-10-24; WHERE: docs/LEEWAY-SKILLS-TRANSFER-C3-BINDING-20261024.md.
-WHY: Avoid duplicating Agent Skills and avoid treating local fixture tests as production verification.
-HOW: Existing desktop adapter, strictly checked skill paths, standard Bridge receipt and admission.
+TAG: LEEWAY.C3.SKILLS_READONLY_AND_RECONNECTABLE_FILE_TRANSFER_V2
+5WH:
+WHAT = Define canonical Agent Skills reference loading and bounded file-transfer behavior for Device Bridge.
+WHY = Reuse one skill authority, enforce mandatory inherited skills, and prevent local fixture tests from being mistaken for production verification.
+WHO = LeeWay Industries; Creator/Human Authority; Device Bridge and Agent Skills maintainers.
+WHERE = docs/LEEWAY-SKILLS-TRANSFER-C3-BINDING-20261024.md
+WHEN = 2026-12-18
+HOW = Configured reference-only skill catalog, mandatory hash-read bootstrap, existing Bridge execution admission and bounded file-transfer primitives.
 AUTHORITY: SOURCE_REVIEW_ONLY; not independently approved Veritas or production deployment.
 LICENSE: MIT.
+-->
 
 ## Reuse, do not rebuild
 
@@ -25,22 +29,16 @@ under its already-required `workspace` key, with:
   "id": "example-owner-desktop",
   "type": "desktop",
   "workspace": "./approved-workspace",
-  "skillsRoot": "C:/Users/Leona/.codex/leeway/LeeWay-Agent-Skills/skills",
+  "skillsRoot": "<deployment-relative path to approved LeeWay-Agent-Skills/skills>",
   "grants": ["skills.list", "skills.read"]
 }
 ```
 
 This is a **partial example device object** only, not a complete deployment
-configuration or production permission. Paths are host-local and may differ
-across PC, Android, iOS, macOS or Linux. `skillsRoot` remains optional.
-For a configured desktop, `skills.list` and `skills.read` become
-discoverable. `skills.list` supplies canonical path-derived skill IDs,
+configuration or production permission. The example intentionally uses a deployment placeholder, not a user-machine path. The configuration loader resolves a deployment-relative skillsRoot against the configured base; do not hardcode a contributor's home directory. `skillsRoot` may remain absent for legacy non-production discovery, but it is REQUIRED for production LeeWay MCP when mandatory bootstrap is enabled. If no approved skill source is configured or any mandatory skill is missing, bootstrap fails closed and LeeWay tools remain blocked. A production deployment must provision the same canonical Agent Skills revision for every tenant and platform. `skills.list` supplies canonical path-derived skill IDs,
 metadata, file SHA-256, source and a separate `executionAuthorized:false`
 field. `skills.read` requires the exact current SHA-256 and returns
-reference text; it cannot execute a skill. Both calls go through existing
-`Bridge.call` grants, Formula/Veritas/owner admission and receipt boundaries.
-Neither an MCP `listTools` response nor an instruction file authorizes
-the use of sensitive device capabilities.
+reference text; it cannot execute a skill. Normal skills.list and skills.read tool calls go through existing Bridge.call grants, Formula/Veritas/owner admission and receipt boundaries. The mandatory bootstrap uses the adapter's narrowly bounded reference-only catalog read to deliver and hash-check the eight/nine required SKILL.md sources before any other MCP tool; it does not execute a skill workflow, issue a device command, or mint a canonical execution receipt. All subsequent LeeWay tool and device operations remain subject to normal Bridge.call and Runtime admission. Neither an MCP listTools response nor an instruction file authorizes sensitive device capabilities.
 
 The separate canonical Skills MCP server remains the source of actual skill
 execution/tool implementations. The future `skills.invoke` bridge operation
