@@ -1,12 +1,12 @@
 /*
 LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.OPERATING_CONTRACT
-TAG: LEEWAY_MCP_CLIENT_OPERATING_CONTRACT_V1
+TAG: LEEWAY_MCP_CLIENT_OPERATING_CONTRACT_V1_3
 WHO: LeeWay-connected agents and model clients.
-WHAT: Portable operating and evidence contract delivered by every canonical MCP transport.
-WHEN: 2026-11-07; WHERE: packages/protocol/operating-contract.mjs; updated Creator Gate 0, first-read triad and Gate P.
-WHY: Carry the existing LeeWay engineering loop with the Bridge connection.
-HOW: MCP initialize instructions plus a read-only contract tool; Bridge admission remains enforced separately.
+WHAT: Portable operating, evidence and mandatory inherited-skill contract delivered by every canonical MCP transport.
+WHEN: 2026-12-18; WHERE: packages/protocol/operating-contract.mjs; updated mandatory skill bootstrap, 5WH header and continuous dialect gates.
+WHY: Ensure Device Bridge clients inherit the LeeWay Standards and skill core before using specialist capabilities.
+HOW: MCP initialize instructions and bootstrap tool; hash-verified skill loading precedes tools while Runtime admission remains separate.
 AUTHORITY: Client operating guidance; does not replace Runtime, Formula, Veritas, owner grants or canonical ledgers.
 LICENSE: MIT
 */
