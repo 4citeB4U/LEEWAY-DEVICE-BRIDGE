@@ -13,7 +13,7 @@ LICENSE: MIT
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { Bridge } from '../../packages/protocol/index.mjs';
@@ -78,7 +78,7 @@ async function harness(t, { executionEnabled }) {
     const client = new Client({ name: 'scope-qualification', version: '1.0' });
     clients.push(client);
     await client.connect(new StreamableHTTPClientTransport(url, {
-      requestInit: { headers: { Authorization: 'Bearer ' + token } }
+      requestInit: { headers: { Authorization: 'Bearer ' + token, 'x-leeway-skill-session-id': randomUUID() } }
     }));
     return client;
   }
