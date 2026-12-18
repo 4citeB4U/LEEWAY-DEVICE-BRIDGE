@@ -64,7 +64,7 @@ Every LeeWay-connected MCP client MUST call leeway_skill_bootstrap as its first 
 7. leeway-og-expressive-identity
 8. leeway-skill-orchestrator
 
-Until all eight have been successfully read, only leeway_skill_bootstrap, skills_list and skills_read are permitted. Other tools return LEEWAY_SKILL_BOOTSTRAP_REQUIRED or LEEWAY_MANDATORY_SKILLS_NOT_LOADED without executing the requested operation. If the skill host or any required skill is unavailable, the client remains blocked from LeeWay device operations. Bootstrap does not grant device authority or bypass existing Runtime/C3 admission.
+Until all eight have been successfully read, only leeway_skill_bootstrap, skills_list and skills_read are permitted. For stateless HTTP MCP, each tools/call must also include X-Leeway-Skill-Session-Id, bound to the authenticated principal/token; state expires after four hours of inactivity and resets on server restart. Other tools return LEEWAY_SKILL_BOOTSTRAP_REQUIRED or LEEWAY_MANDATORY_SKILLS_NOT_LOADED without executing the requested operation. If the skill host or any required skill is unavailable, the client remains blocked from LeeWay device operations. Bootstrap does not grant device authority or bypass existing Runtime/C3 admission.
 
 The Agent Skills repository's config/mandatory-skill-bootstrap.v1.json is the shared policy reference. Read docs/DEVICE-BRIDGE-SKILL-BOOTSTRAP-CONTRACT.md in 4citeB4U/LeeWay-Agent-Skills for the cross-connection contract. A separately connected Agent Skills MCP has its own mandatory bootstrap gate; one connection does not silently confer another connection's state.
 
