@@ -12,11 +12,37 @@ HOW = Authenticate, resolve owner-scoped Bridge, then create the canonical MCP s
 AUTHORIZED_ROLES: Trusted Runtime startup supplies authentication, device scope, admission and durable evidence.
 LICENSE: MIT
 */
+import { createHash } from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { Bridge } from '../../packages/protocol/index.mjs';
 import { createServer } from './mcp-server.mjs';
 
 const MAX_BYTES = 1024 * 1024;
+const BOOTSTRAP_SESSION_TTL_MS = 4 * 60 * 60 * 1000;
+const MAX_BOOTSTRAP_SESSIONS = 4096;
+const bootstrapSessions = new Map();
+const validSessionId = value => typeof value === 'string' && /^[A-Za-z0-9._:-]{16,128}$/.test(value);
+function getBootstrapSession(principal, sessionId) {
+  const subject = principal && typeof principal === 'object'
+    ? (principal.subject ?? principal.sub ?? principal.id ?? principal.userId)
+    : null;
+  const tenant = principal && typeof principal === 'object'
+    ? (principal.tenantId ?? principal.tenant ?? 'default')
+    : 'default';
+  if (typeof subject !== 'string' || !subject.trim() || !validSessionId(sessionId)) return null;
+  const key = createHash('sha256').update(`${tenant}|${subject}|${sessionId}`).digest('hex');
+  const now = Date.now();
+  let state = bootstrapSessions.get(key);
+  if (!state || state.expiresAt <= now) state = { complete: false, loadedSkillIds: [], expiresAt: now + BOOTSTRAP_SESSION_TTL_MS };
+  state.expiresAt = now + BOOTSTRAP_SESSION_TTL_MS;
+  bootstrapSessions.delete(key);
+  bootstrapSessions.set(key, state);
+  while (bootstrapSessions.size > MAX_BOOTSTRAP_SESSIONS) {
+    const oldest = bootstrapSessions.keys().next().value;
+    bootstrapSessions.delete(oldest);
+  }
+  return state;
+}
 const reply = (res, status, error) => {
   res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify({ error }));
@@ -98,6 +124,13 @@ export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveCom
           return reply(res, 503, 'TRUSTED_COMPLIANCE_CARD_PROVIDER_UNAVAILABLE');
         }
       }
+      let bootstrapState = null;
+      if (body?.method === 'tools/call') {
+        const sessionId = req.headers['x-leeway-skill-session-id'];
+        if (!validSessionId(sessionId)) return reply(res, 400, 'LEEWAY_SKILL_SESSION_ID_REQUIRED');
+        bootstrapState = getBootstrapSession(principal, sessionId);
+        if (!bootstrapState) return reply(res, 503, 'LEEWAY_SKILL_SESSION_IDENTITY_REQUIRED');
+      }
       server = createServer(bridge, { discoveryOnly: principalDiscoveryOnly,
         readOnlyCapabilities: principalDiscoveryOnly
           ? ['device.health', 'device.info', 'device.directories.list', 'device.files.read', ...(process.env.LEEWAY_MODEL_HUB_URL ? ['model.hub.catalog'] : [])]
@@ -106,7 +139,7 @@ export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveCom
         // Trust only the host-authenticated principal, never caller-supplied vision arguments.
         visionClientId: typeof principal === 'object' && principal !== null &&
           typeof principal.visionClientId === 'string' ? principal.visionClientId : null,
-        requireMandatorySkillBootstrap: true });
+        requireMandatorySkillBootstrap: true, bootstrapState });
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,
