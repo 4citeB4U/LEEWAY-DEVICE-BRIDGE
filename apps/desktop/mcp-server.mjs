@@ -115,7 +115,7 @@ function hasTrustedDeviceRegistration(deviceRegistry, bridge, deviceId) {
     record.platform.trim().length > 0 && hasSourceBoundWindowsIdentity(deviceId, record);
 }
 
-export function createServer(bridge, { discoveryOnly = false, readOnlyCapabilities = [], complianceCardProvider = null, visionClientId = null, deviceRegistry = bridge.deviceRegistry ?? null, requireMandatorySkillBootstrap = false } = {}) {
+export function createServer(bridge, { discoveryOnly = false, readOnlyCapabilities = [], complianceCardProvider = null, visionClientId = null, deviceRegistry = bridge.deviceRegistry ?? null, requireMandatorySkillBootstrap = false, bootstrapState = null } = {}) {
   const boundVisionClientId = typeof visionClientId === 'string' && visionClientId.trim() && visionClientId.length <= 128 ? visionClientId : null;
   const server = new McpServer({ name: 'leeway-device-bridge', version: '0.1.0' }, {
     instructions: LEEWAY_MCP_INSTRUCTIONS,
@@ -131,8 +131,8 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     'leeway-og-expressive-identity',
     'leeway-skill-orchestrator',
   ];
-  let bootstrapComplete = !requireMandatorySkillBootstrap;
-  const loadedMandatorySkills = new Set();
+  let bootstrapComplete = requireMandatorySkillBootstrap ? bootstrapState?.complete === true : true;
+  const loadedMandatorySkills = new Set(Array.isArray(bootstrapState?.loadedSkillIds) ? bootstrapState.loadedSkillIds : []);
   const registerGovernedTool = (name, config, handler) => server.registerTool(name, config, async (args, extra) => {
     if (requireMandatorySkillBootstrap && name !== 'leeway_skill_bootstrap' && !bootstrapComplete) {
       return result({
@@ -214,6 +214,11 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       }
       for (const item of loaded) loadedMandatorySkills.add(item.skillId);
       bootstrapComplete = mandatorySkillIds.every(skillId => loadedMandatorySkills.has(skillId));
+      if (bootstrapState && typeof bootstrapState === 'object') {
+        bootstrapState.complete = bootstrapComplete;
+        bootstrapState.loadedSkillIds = [...loadedMandatorySkills];
+        bootstrapState.updatedAt = Date.now();
+      }
       return result({
         ok: bootstrapComplete,
         state: bootstrapComplete ? 'BOOTSTRAP_LOADED' : 'LEEWAY_SKILL_AUTHORITY_BLOCKED',
@@ -241,6 +246,11 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     } catch (error) {
       loadedMandatorySkills.clear();
       bootstrapComplete = false;
+      if (bootstrapState && typeof bootstrapState === 'object') {
+        bootstrapState.complete = false;
+        bootstrapState.loadedSkillIds = [];
+        bootstrapState.updatedAt = Date.now();
+      }
       return result({
         ok: false,
         state: 'LEEWAY_SKILL_AUTHORITY_BLOCKED',
