@@ -69,6 +69,9 @@ test('production Device Bridge MCP blocks tools until all mandatory skills are r
   assert.equal(bootstrapData.state, 'BOOTSTRAP_LOADED');
   assert.deepEqual(bootstrapData.loadedSkillIds.sort(), requiredSkillIds.slice().sort());
   assert.equal(bootstrapData.sourceReadState, 'READ_BACK_HASH_VERIFIED');
+  assert.equal(bootstrapData.rootInstructionReadState, 'READ_BACK_HASHED');
+  assert.deepEqual(bootstrapData.rootInstructions.map(item => item.path), ['AGENTS.md', 'MEMORY.md']);
+  assert.ok(bootstrapData.rootInstructions.every(item => /^[a-f0-9]{64}$/.test(item.sha256)));
   assert.equal(bootstrapData.workflowExecuted, false);
   for (const skill of bootstrapData.skills) {
     assert.ok(requiredSkillIds.includes(skill.skillId));
