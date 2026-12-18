@@ -34,6 +34,8 @@ export async function createSkillSource(t) {
   const skillsRoot = path.join(root, 'skills');
   const configRoot = path.join(root, 'config');
   await Promise.all([fs.mkdir(workspace), fs.mkdir(skillsRoot), fs.mkdir(configRoot)]);
+  await fs.writeFile(path.join(root, 'AGENTS.md'), '# Test Agent Skills instructions');
+  await fs.writeFile(path.join(root, 'MEMORY.md'), '# Test Agent Skills memory');
   for (const skillId of REQUIRED_SKILL_IDS) {
     const dir = path.join(skillsRoot, skillId);
     await fs.mkdir(dir);
