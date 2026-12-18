@@ -24,6 +24,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
 const requiredSkillIds = [
+  'moe-skill-master',
   'leeway-engineering-master',
   'leeway-standards-enforcer',
   'leeway-engineering-header',
