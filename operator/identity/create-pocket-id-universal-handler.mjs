@@ -1,12 +1,13 @@
 /* LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.IDENTITY.BINDING
-TAG: LEEWAY.MCP.POCKET_ID.UNIVERSAL.V2
-WHO: LeeWay Industries
-WHAT: Authenticate scoped Pocket ID discovery and governed device command MCP sessions
-WHEN: 2026-10-27
-WHERE: operator/identity/create-pocket-id-universal-handler.mjs
-WHY: Restore canonical Device Bridge commands without upgrading read-only tokens to execution authority
-HOW: Verify issuer/audience/owner and separate scopes; route through the original Bridge C3 admission
+TAG: LEEWAY.MCP.POCKET_ID.UNIVERSAL.V3
+5WH:
+WHAT = Authenticate scoped Pocket ID discovery and governed device command MCP sessions with mandatory skill bootstrap.
+WHY = Restore canonical Device Bridge commands without upgrading read-only tokens or bypassing inherited LeeWay instructions.
+WHO = LeeWay Industries; trusted host supplies identity, skill source, and Runtime admission.
+WHERE = operator/identity/create-pocket-id-universal-handler.mjs
+WHEN = 2026-12-18
+HOW = Verify issuer/audience/owner and separate scopes; route through canonical MCP bootstrap and Bridge C3 admission.
 AUTHORITY: Trusted host opts in only with production Runtime composition; no standalone grant
 LICENSE: MIT
 */
@@ -24,7 +25,7 @@ export const DEVICE_BRIDGE_EXECUTE_PERMISSION = 'device.bridge.execute';
  */
 export function createPocketIdUniversalHandler({
   issuer, resource, ownerSubject, permission = 'device.bridge.read',
-  fetchImpl, resolveBridge, resolveComplianceCardProvider = null, allowedHosts, allowedOrigins = [],
+  fetchImpl, resolveBridge, resolveComplianceCardProvider = null, resolveSkillSource = null, allowedHosts, allowedOrigins = [],
   executionEnabled = false
 } = {}) {
   if (typeof resolveBridge !== 'function') throw Error('TRUSTED_BRIDGE_RESOLVER_REQUIRED');
@@ -58,6 +59,7 @@ export function createPocketIdUniversalHandler({
     },
     resolveBridge,
     resolveComplianceCardProvider,
+    resolveSkillSource,
     allowedHosts,
     allowedOrigins,
     discoveryOnly: principal => principal?.mayExecute !== true
