@@ -166,6 +166,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     }
 
     const skillHost = [...bridge.devices.values()].find(device =>
+      Array.isArray(device.grants) &&
       device.grants.includes('skills.list') &&
       device.grants.includes('skills.read') &&
       device.adapter?.skills &&
