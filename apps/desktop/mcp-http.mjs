@@ -53,9 +53,10 @@ const reply = (res, status, error) => {
  * resolveBridge must return a fresh, principal-scoped Bridge with owner providers.
  * This factory issues no credentials and infers no authority from an OS or device name.
  */
-export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveComplianceCardProvider = null, allowedHosts, allowedOrigins = [], discoveryOnly = false } = {}) {
+export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveComplianceCardProvider = null, resolveSkillSource = null, allowedHosts, allowedOrigins = [], discoveryOnly = false } = {}) {
   if (typeof authenticate !== 'function' || typeof resolveBridge !== 'function' ||
       (resolveComplianceCardProvider !== null && typeof resolveComplianceCardProvider !== 'function') ||
+      (resolveSkillSource !== null && typeof resolveSkillSource !== 'function') ||
       !Array.isArray(allowedHosts) || !allowedHosts.length ||
       allowedHosts.some(x => typeof x !== 'string' || !x.trim() || x.includes('*')) ||
       !Array.isArray(allowedOrigins) ||
@@ -139,7 +140,7 @@ export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveCom
         // Trust only the host-authenticated principal, never caller-supplied vision arguments.
         visionClientId: typeof principal === 'object' && principal !== null &&
           typeof principal.visionClientId === 'string' ? principal.visionClientId : null,
-        requireMandatorySkillBootstrap: true, bootstrapState });
+        requireMandatorySkillBootstrap: true, bootstrapState,\n        skillSourceProvider: resolveSkillSource ? async () => resolveSkillSource(principal) : null });
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,
