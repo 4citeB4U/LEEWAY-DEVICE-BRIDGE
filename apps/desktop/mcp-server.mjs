@@ -166,6 +166,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     }
 
     // Bootstrap source reads are reference-only; actual device and Runtime operations remain under Bridge.call/C3 admission.
+    // The configured policy manifest is the single source of truth for the required core order.
     const skillHost = skillSourceProvider
       ? await skillSourceProvider()
       : [...bridge.devices.values()].find(device =>
