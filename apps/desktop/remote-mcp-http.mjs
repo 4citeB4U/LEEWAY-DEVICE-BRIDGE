@@ -12,6 +12,7 @@ AUTHORITY: Authentication callback is supplied by approved host; no OAuth issuer
 LICENSE: MIT
 */
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { createServer } from './mcp-server.mjs';
 
@@ -58,6 +59,20 @@ export function createRemoteMcpHttpServer({ bridge, authenticate, host = '127.0.
   if (publicResource && (publicResource.protocol !== 'https:' || issuerUrl.protocol !== 'https:' || publicResource.search || publicResource.hash || issuerUrl.search || issuerUrl.hash)) throw new Error('OAUTH_METADATA_HTTPS_REQUIRED');
   if (publicResource && publicResource.pathname !== '/mcp') throw new Error('OAUTH_RESOURCE_PATH_REQUIRED');
   const publicResourceId = publicResource?.href;
+  const bootstrapSessions = new Map();
+  const getBootstrapState = (authorization, sessionId) => {
+    if (typeof authorization !== 'string' || !/^Bearer\\s+\\S+$/i.test(authorization) ||
+        typeof sessionId !== 'string' || !/^[A-Za-z0-9._:-]{16,128}$/.test(sessionId)) return null;
+    const key = createHash('sha256').update(`${authorization}|${sessionId}`).digest('hex');
+    const now = Date.now();
+    let state = bootstrapSessions.get(key);
+    if (!state || state.expiresAt <= now) state = { complete: false, loadedSkillIds: [], expiresAt: now + 4 * 60 * 60 * 1000 };
+    state.expiresAt = now + 4 * 60 * 60 * 1000;
+    bootstrapSessions.delete(key);
+    bootstrapSessions.set(key, state);
+    while (bootstrapSessions.size > 4096) bootstrapSessions.delete(bootstrapSessions.keys().next().value);
+    return state;
+  };
   return http.createServer(async (req, res) => {
     if (publicResource && req.url === '/.well-known/oauth-protected-resource') return jsonResponse(res, 200, { resource: publicResourceId, authorization_servers: [issuerUrl.href.replace(/\/$/, '')], scopes_supported: ['device.bridge.read'], bearer_methods_supported: ['header'] });
     if (publicResource && req.url === '/.well-known/oauth-protected-resource/mcp') return jsonResponse(res, 200, { resource: publicResourceId, authorization_servers: [issuerUrl.href.replace(/\/$/, '')], scopes_supported: ['device.bridge.read'], bearer_methods_supported: ['header'] });
@@ -87,9 +102,14 @@ export function createRemoteMcpHttpServer({ bridge, authenticate, host = '127.0.
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
     });
+    let bootstrapState = null;
+    if (body?.method === 'tools/call') {
+      bootstrapState = getBootstrapState(req.headers.authorization, req.headers['x-leeway-skill-session-id']);
+      if (!bootstrapState) return send(res, 400, 'LEEWAY_SKILL_SESSION_ID_REQUIRED');
+    }
     const mcp = createServer(bridge, { discoveryOnly: !executionEnabled,
       readOnlyCapabilities: executionEnabled ? [] : ['device.health', 'device.info', 'device.directories.list', 'device.files.read',
-        ...(process.env.LEEWAY_MODEL_HUB_URL ? ['model.hub.catalog'] : [])], requireMandatorySkillBootstrap: true });
+        ...(process.env.LEEWAY_MODEL_HUB_URL ? ['model.hub.catalog'] : [])], requireMandatorySkillBootstrap: true, bootstrapState });
     try {
       await mcp.connect(transport);
       await transport.handleRequest(req, res, body);
