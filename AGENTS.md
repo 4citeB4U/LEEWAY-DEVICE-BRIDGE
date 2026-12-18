@@ -1,3 +1,15 @@
+<!--
+LEEWAY HEADER — DO NOT REMOVE
+REGION: LEEWAY.DEVICE.BRIDGE.AGENT_CONTRACT
+TAG: CONTRACT.DEVICE_BRIDGE.AGENTS.V1
+5WH:
+WHAT = Define governing instructions for Device Bridge engineering and contributors.
+WHY = Preserve authority, portability, engineering-cycle and mandatory skill inheritance.
+WHO = Creator/Human Authority; LeeWay Device Bridge contributors.
+WHERE = AGENTS.md
+WHEN = 2026-12-18
+HOW = Apply canonical Standards, owning Runtime controls and mandatory MCP bootstrap.
+-->
 # LeeWay Device Bridge — Agent Contract
 
 Authority: Creator/Human Authority > LeeWay Standards > Root of Trust > Runtime Fabric > Agent Lee > Harness > Formula > skills/MCPs/tools > execution > Veritas > receipt > Learning Ledger.
