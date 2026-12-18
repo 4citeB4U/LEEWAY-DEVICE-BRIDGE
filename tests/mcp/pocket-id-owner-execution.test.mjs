@@ -3,9 +3,9 @@ REGION: LEEWAY.DEVICE.BRIDGE.IDENTITY.TEST
 TAG: LEEWAY.MCP.OWNER.SCOPED.EXECUTION.TEST.V1
 WHO: LeeWay Industries / authorized test engineers
 WHAT: Test signed read-vs-execute scopes and canonical command admission over real MCP HTTP
-WHEN: 2026-10-27
+WHEN: 2026-12-18; updated for mandatory LeeWay skill bootstrap tool
 WHERE: tests/mcp/pocket-id-owner-execution.test.mjs
-WHY: Prevent a read-only access token or untrusted startup from granting native execution
+WHY: Prevent read-only credentials or untrusted startup from granting native execution, while exposing the mandatory skill bootstrap entrypoint
 HOW: Ephemeral RSA test issuer, real SDK clients, deny-by-default Bridge, no physical device writes
 AUTHORITY: TEST_ONLY; no production issuer enrollment, Veritas receipt or permission grant
 LICENSE: MIT
