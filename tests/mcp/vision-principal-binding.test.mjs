@@ -7,27 +7,31 @@ TAG: LEEWAY.C3.VISION_PRINCIPAL_BINDING_TEST
   WHY = The caller-controlled clientId must never be an authority grant
   WHO = LeeWay Industries
   WHERE = tests/mcp/vision-principal-binding.test.mjs
-  WHEN = 2026-11-07
+  WHEN = 2026-12-18
   HOW = Real MCP client/HTTP transport against explicitly scoped fixture Bridge
 LICENSE: Internal LeeWay governance.
 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { Bridge } from '../../packages/protocol/index.mjs';
 import { createRemoteMcpHandler } from '../../apps/desktop/mcp-http.mjs';
+import { createSkillSource } from './skill-source-fixture.mjs';
 
 test('MCP Vision principal is derived from host auth and rejects a forged clientId before dispatch', async t => {
   const executions = [];
+  const skillSource = await createSkillSource(t);
   const server = createHttpServer();
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = new URL('http://127.0.0.1:' + server.address().port + '/mcp');
   const handler = createRemoteMcpHandler({
     allowedHosts: [url.host],
+    resolveSkillSource: async () => skillSource,
     authenticate: async request => request.headers.authorization === 'Bearer llm-one'
-      ? { visionClientId: 'llm-one' }
+      ? { subject: 'llm-one', visionClientId: 'llm-one' }
       : request.headers.authorization === 'Bearer no-vision'
         ? { subject: 'llm-without-vision-authorization' } : null,
     resolveBridge: async () => new Bridge([{
@@ -55,8 +59,11 @@ test('MCP Vision principal is derived from host auth and rejects a forged client
     const client = new Client({ name: 'vision-principal-fixture', version: '1' });
     clients.push(client);
     await client.connect(new StreamableHTTPClientTransport(url, {
-      requestInit: { headers: { Authorization: 'Bearer ' + token } }
+      requestInit: { headers: { Authorization: 'Bearer ' + token, 'x-leeway-skill-session-id': randomUUID() } }
     }));
+    const bootstrap = await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} });
+    const bootstrapData = JSON.parse(bootstrap.content[0].text);
+    assert.ok(bootstrapData.state === 'BOOTSTRAP_LOADED', JSON.stringify(bootstrapData));
     return client;
   }
   const llm = await connect('llm-one');

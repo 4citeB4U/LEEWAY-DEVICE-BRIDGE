@@ -1,3 +1,15 @@
+/*
+LEEWAY HEADER — DO NOT REMOVE
+REGION: LEEWAY.DEVICE.BRIDGE.MCP_TEST
+TAG: TEST.MCP.PRODUCTION_SKILL_BOOTSTRAP.V1
+5WH:
+WHAT = Test production Device Bridge MCP bootstrap and fail-closed C3 behavior.
+WHY = Ensure mandatory skills load before tool use without granting execution authority.
+WHO = LeeWay Device Bridge maintainers and CI.
+WHERE = tests/mcp/bridge.test.mjs
+WHEN = 2026-12-18
+HOW = Real SDK stdio client, temporary configured skill source and deny-by-default Runtime admission.
+*/
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -16,11 +28,37 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'leeway-mcp-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   await fs.mkdir(path.join(root, 'workspace'));
-  await fs.writeFile(path.join(root, 'config.json'), JSON.stringify({ devices: [{ id: 'test-host', type: 'desktop', workspace: 'workspace', grants: ['device.health', 'device.files.read', 'device.files.write', 'device.ui.tap'] }], receipts: 'receipts.jsonl' }));
+  await fs.writeFile(path.join(root, 'AGENTS.md'), '# Test Agent Skills instructions');
+  await fs.writeFile(path.join(root, 'MEMORY.md'), '# Test Agent Skills memory');
+  const skillsRoot = path.join(root, 'skills');
+  await fs.mkdir(skillsRoot);
+  const mandatorySkillIds = [
+    'moe-skill-master', 'leeway-engineering-master', 'leeway-standards-enforcer', 'leeway-engineering-header',
+    'leeway-dialect-and-executive-presence', 'leeway-agent-operating-loop',
+    'leeway-human-conversation', 'leeway-og-expressive-identity', 'leeway-skill-orchestrator'
+  ];
+  for (const skillId of mandatorySkillIds) {
+    const dir = path.join(skillsRoot, skillId);
+    await fs.mkdir(dir);
+    await fs.writeFile(path.join(dir, 'SKILL.md'), `---\nname: ${skillId}\ndescription: Mandatory bootstrap test fixture\n---\n# ${skillId}\n`);
+  }
+  const policyRoot = path.join(root, 'config');
+  await fs.mkdir(policyRoot);
+  await fs.writeFile(path.join(policyRoot, 'mandatory-skill-bootstrap.v1.json'), JSON.stringify({
+    policy_id: 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1',
+    schema_version: '1.0.0',
+    mandatory_skill_ids: mandatorySkillIds,
+  }));
+  await fs.writeFile(path.join(root, 'config.json'), JSON.stringify({ devices: [{ id: 'test-host', type: 'desktop', workspace: 'workspace', skillsRoot: 'skills', grants: ['device.health', 'device.files.read', 'device.files.write', 'device.ui.tap', 'skills.list', 'skills.read'] }], receipts: 'receipts.jsonl' }));
   const client = new Client({ name: 'acceptance-test', version: '1.0.0' });
   const transport = new StdioClientTransport({ command: process.execPath, args: [path.resolve('apps/desktop/mcp-server.mjs'), path.join(root, 'config.json')], stderr: 'pipe' });
   t.after(() => client.close());
   await client.connect(transport);
+  const bootstrapResult = await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} });
+  const bootstrap = JSON.parse(bootstrapResult.content[0].text);
+  assert.ok(bootstrap.state === 'BOOTSTRAP_LOADED', JSON.stringify(bootstrap));
+  assert.deepEqual(bootstrap.loadedSkillIds.sort(), mandatorySkillIds.slice().sort());
+  assert.equal(bootstrap.canonicalStandardsReadByThisTool, false);
   assert.match(client.getInstructions() || '', /LeeWay Device Bridge Agent Operating Contract/);
   assert.match(client.getInstructions() || '', /INVESTIGATE.*CONTINUE/);
   const listing = await client.listTools();
@@ -29,7 +67,7 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   const contractResult = await client.callTool({ name: 'leeway_operating_contract', arguments: {} });
   const contract = JSON.parse(contractResult.content[0].text);
   assert.equal(contract.contractId, 'LEEWAY_DEVICE_BRIDGE_AGENT_OPERATING_CONTRACT');
-  assert.equal(contract.version, '1.2.0');
+  assert.equal(contract.version, '1.3.0');
   assert.match(contract.contract, /GATE 0 — AGENT LEE VOICE IS MANDATORY/);
   assert.match(contract.contract, /GATE0_RESPONSE_FAIL/);
   assert.match(contract.contract, /4citeB4U\/LeeWay-Standards/);

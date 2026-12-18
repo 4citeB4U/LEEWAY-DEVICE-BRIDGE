@@ -3,9 +3,9 @@ REGION: LEEWAY.DEVICE.BRIDGE.IDENTITY.TEST
 TAG: LEEWAY.MCP.OWNER.SCOPED.EXECUTION.TEST.V1
 WHO: LeeWay Industries / authorized test engineers
 WHAT: Test signed read-vs-execute scopes and canonical command admission over real MCP HTTP
-WHEN: 2026-10-27
+WHEN: 2026-12-18; updated for mandatory LeeWay skill bootstrap tool
 WHERE: tests/mcp/pocket-id-owner-execution.test.mjs
-WHY: Prevent a read-only access token or untrusted startup from granting native execution
+WHY: Prevent read-only credentials or untrusted startup from granting native execution, while exposing the mandatory skill bootstrap entrypoint
 HOW: Ephemeral RSA test issuer, real SDK clients, deny-by-default Bridge, no physical device writes
 AUTHORITY: TEST_ONLY; no production issuer enrollment, Veritas receipt or permission grant
 LICENSE: MIT
@@ -13,12 +13,13 @@ LICENSE: MIT
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { generateKeyPairSync, sign } from 'node:crypto';
+import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { Bridge } from '../../packages/protocol/index.mjs';
 import { createPocketIdUniversalHandler } from '../../operator/identity/create-pocket-id-universal-handler.mjs';
 import { startUniversalPocketIdMcp } from '../../operator/identity/start-universal-pocket-id-mcp.mjs';
+import { createSkillSource } from './skill-source-fixture.mjs';
 
 function signedOwnerFixture() {
   const issuer = 'https://id.qualified-example.test';
@@ -47,6 +48,7 @@ function signedOwnerFixture() {
 
 async function harness(t, { executionEnabled }) {
   const auth = signedOwnerFixture();
+  const skillSource = await createSkillSource(t);
   const actions = [], receipts = [];
   const bridge = new Bridge([{
     id: 'desktop-test-node',
@@ -67,6 +69,7 @@ async function harness(t, { executionEnabled }) {
   const url = new URL('http://127.0.0.1:' + server.address().port + '/mcp');
   server.on('request', createPocketIdUniversalHandler({
     ...auth, executionEnabled, allowedHosts: [url.host],
+    resolveSkillSource: async () => skillSource,
     resolveBridge: async principal => principal?.subject === auth.ownerSubject ? bridge : null
   }));
   const clients = [];
@@ -78,8 +81,10 @@ async function harness(t, { executionEnabled }) {
     const client = new Client({ name: 'scope-qualification', version: '1.0' });
     clients.push(client);
     await client.connect(new StreamableHTTPClientTransport(url, {
-      requestInit: { headers: { Authorization: 'Bearer ' + token } }
+      requestInit: { headers: { Authorization: 'Bearer ' + token, 'x-leeway-skill-session-id': randomUUID() } }
     }));
+    const bootstrap = decoded(await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} }));
+    assert.ok(bootstrap.state === 'BOOTSTRAP_LOADED', JSON.stringify(bootstrap));
     return client;
   }
   return { auth, url, connect, actions, receipts };
@@ -92,7 +97,7 @@ test('owner Pocket ID scopes do not elevate discovery credentials', async t => {
   const execute = await f.connect(f.auth.token('device.bridge.execute'));
   const namesRead = (await read.listTools()).tools.map(x => x.name);
   const namesExecute = (await execute.listTools()).tools.map(x => x.name);
-  assert.deepEqual(namesRead.sort(), ['bridge_capabilities', 'bridge_devices', 'device_directories_list', 'device_files_read', 'device_health', 'device_info', 'leeway_operating_contract']);
+  assert.deepEqual(namesRead.sort(), ['bridge_capabilities', 'bridge_devices', 'device_directories_list', 'device_files_read', 'device_health', 'device_info', 'device_workflow_plan', 'leeway_operating_contract', 'leeway_skill_bootstrap', 'skills_list', 'skills_read']);
   assert.ok(!namesRead.includes('device_files_write'));
   assert.ok(!namesRead.includes('device_process_execute'));
   assert.ok(namesExecute.includes('device_directories_list'));
@@ -119,7 +124,7 @@ test('execution token cannot promote a discovery-only deployment', async t => {
   await assert.rejects(f.connect(f.auth.token('device.bridge.execute')));
   const read = await f.connect(f.auth.token('device.bridge.read'));
   assert.deepEqual((await read.listTools()).tools.map(x => x.name).sort(),
-    ['bridge_capabilities', 'bridge_devices', 'device_directories_list', 'device_files_read', 'device_health', 'device_info', 'leeway_operating_contract']);
+    ['bridge_capabilities', 'bridge_devices', 'device_directories_list', 'device_files_read', 'device_health', 'device_info', 'device_workflow_plan', 'leeway_operating_contract', 'leeway_skill_bootstrap', 'skills_list', 'skills_read']);
   assert.equal(f.actions.length, 0);
 });
 test('wrong owner and unsigned permissions cannot authenticate', async t => {
