@@ -189,6 +189,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     }
 
     let missingSkillId = null;
+    let bootstrapStage = 'READ_POLICY_MANIFEST';
     try {
       const policyPath = path.resolve(skillHost.adapter.skills.root, '../config/mandatory-skill-bootstrap.v1.json');
       const policyText = await fs.readFile(policyPath, 'utf8');
@@ -200,6 +201,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       }
       const policySha256 = createHash('sha256').update(policyText, 'utf8').digest('hex');
       const loaded = [];
+      bootstrapStage = 'READ_MANDATORY_SKILLS';
       for (const skillId of mandatorySkillIds) {
         missingSkillId = skillId;
         const catalog = await skillHost.adapter.skills.list({ query: skillId, offset: 0, limit: 100 });
@@ -207,6 +209,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
         if (!entry || typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
           throw new Error('MANDATORY_SKILL_MISSING_OR_UNHASHED');
         }
+        bootstrapStage = 'READ_SKILL_SOURCE:' + skillId;
         const source = await skillHost.adapter.skills.read({ skillId, expectedSha256: entry.sha256 });
         if (source.referenceOnly !== true || source.workflowExecuted !== false ||
             source.skillId !== skillId || source.sha256 !== entry.sha256 ||
@@ -216,6 +219,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
         loaded.push({ skillId, sha256: source.sha256, bytes: source.bytes, content: source.content });
       }
       const rootInstructions = [];
+      bootstrapStage = 'READ_AGENT_SKILLS_ROOT_INSTRUCTIONS';
       const agentSkillsRoot = path.resolve(skillHost.adapter.skills.root, '..');
       for (const file of ['AGENTS.md', 'MEMORY.md']) {
         const content = await fs.readFile(path.join(agentSkillsRoot, file), 'utf8');
@@ -228,6 +232,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
           content,
         });
       }
+      bootstrapStage = 'READ_DEVICE_BRIDGE_ROOT_INSTRUCTIONS';
       const deviceBridgeAgents = await fs.readFile(path.resolve(__dirname, '../..', 'AGENTS.md'), 'utf8');
       const deviceBridgeAgentsBytes = Buffer.byteLength(deviceBridgeAgents, 'utf8');
       if (deviceBridgeAgentsBytes > 262144) throw new Error('ROOT_INSTRUCTION_FILE_TOO_LARGE');
@@ -285,6 +290,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
         requiredSkillIds: mandatorySkillIds,
         loadedSkillIds: [],
         missingSkillId,
+        failureStage: bootstrapStage,
         operationMayHaveExecuted: false,
       });
     }
