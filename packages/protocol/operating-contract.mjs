@@ -51,14 +51,15 @@ MANDATORY INHERITED SKILL BOOTSTRAP — BEFORE ANY OTHER LEEWAY TOOL
 - Every LeeWay-connected client MUST call leeway_skill_bootstrap as its first MCP tool call.
 - Stateless HTTP MCP clients MUST generate a unique opaque session ID (16–128 characters from A–Z, a–z, 0–9, dot, underscore, colon or hyphen) and send it as X-LeeWay-Skill-Session-Id on every tools/call request. Bootstrap state is bound to the authenticated principal/token plus this session ID, expires after four hours of inactivity, and resets on server restart; after reset the client must bootstrap again.
 - Then load the following non-removable session core through skills.list and skills.read, using the exact SHA-256 returned by skills.list:
-  1. leeway-engineering-master
-  2. leeway-standards-enforcer
-  3. leeway-engineering-header
-  4. leeway-dialect-and-executive-presence
-  5. leeway-agent-operating-loop
-  6. leeway-human-conversation
-  7. leeway-og-expressive-identity
-  8. leeway-skill-orchestrator
+  1. moe-skill-master
+  2. leeway-engineering-master
+  3. leeway-standards-enforcer
+  4. leeway-engineering-header
+  5. leeway-dialect-and-executive-presence
+  6. leeway-agent-operating-loop
+  7. leeway-human-conversation
+  8. leeway-og-expressive-identity
+  9. leeway-skill-orchestrator
 - Do not use specialist skills or any device capability until all eight required skills have been read successfully. The production MCP server enforces this sequence when mandatory bootstrap is enabled.
 - The inherited core is additive and cannot be disabled, substituted, or removed by a task-specific skill. All other skills remain discoverable and available after bootstrap.
 - Read root AGENTS.md and MEMORY.md and the current canonical Standards Laws and R01–R25. The skill summary is orientation only, not a replacement for law.
