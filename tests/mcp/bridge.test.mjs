@@ -56,7 +56,7 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   await client.connect(transport);
   const bootstrapResult = await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} });
   const bootstrap = JSON.parse(bootstrapResult.content[0].text);
-  assert.equal(bootstrap.state, 'BOOTSTRAP_LOADED', JSON.stringify(bootstrap));
+  assert.ok(bootstrap.state === 'BOOTSTRAP_LOADED', JSON.stringify(bootstrap));
   assert.deepEqual(bootstrap.loadedSkillIds.sort(), mandatorySkillIds.slice().sort());
   assert.equal(bootstrap.canonicalStandardsReadByThisTool, false);
   assert.match(client.getInstructions() || '', /LeeWay Device Bridge Agent Operating Contract/);
