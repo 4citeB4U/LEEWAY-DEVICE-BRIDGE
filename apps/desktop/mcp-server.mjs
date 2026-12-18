@@ -306,7 +306,8 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     enforcementBoundary: 'CLIENT_GUIDANCE_AND_EXISTING_RUNTIME_ADMISSION',
     contract: LEEWAY_OPERATING_CONTRACT,
   }));
-  if (!discoveryOnly) registerGovernedTool('device_workflow_plan', {
+  // Caller-supplied workflow planning is simulation-only and safe in discovery-only sessions.
+  registerGovernedTool('device_workflow_plan', {
     description: 'Evaluate a bounded workflow against a caller-supplied snapshot. Returns proposals only. No device observation or execution is verified.',
     inputSchema: {
       deviceId: z.string().min(1).max(128),
