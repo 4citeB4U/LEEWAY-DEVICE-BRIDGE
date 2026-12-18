@@ -185,6 +185,15 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     }
 
     try {
+      const policyPath = path.resolve(skillHost.adapter.skills.root, '../config/mandatory-skill-bootstrap.v1.json');
+      const policyText = await fs.readFile(policyPath, 'utf8');
+      const policy = JSON.parse(policyText);
+      if (policy.policy_id !== 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1' ||
+          !Array.isArray(policy.mandatory_skill_ids) ||
+          JSON.stringify(policy.mandatory_skill_ids) !== JSON.stringify(mandatorySkillIds)) {
+        throw new Error('MANDATORY_SKILL_POLICY_MISMATCH');
+      }
+      const policySha256 = createHash('sha256').update(policyText, 'utf8').digest('hex');
       const loaded = [];
       let missingSkillId = null;
       for (const skillId of mandatorySkillIds) {
@@ -225,7 +234,8 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
         ok: bootstrapComplete,
         state: bootstrapComplete ? 'BOOTSTRAP_LOADED' : 'LEEWAY_SKILL_AUTHORITY_BLOCKED',
         policyId: 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1',
-        policyVersion: '1.0.0',
+        policyVersion: policy.schema_version,
+        policySha256,
         sourceDeviceId: skillHost.id,
         sourceAuthority: 'CONFIGURED_REFERENCE_ONLY_AGENT_SKILLS_CATALOG',
         sourceReadState: 'READ_BACK_HASH_VERIFIED',
