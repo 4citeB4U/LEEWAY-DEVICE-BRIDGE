@@ -1,13 +1,13 @@
 /*
 LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE / MCP REMOTE TRANSPORT
-TAG: LEEWAY-DEVICE-BRIDGE-REMOTE-MCP-READONLY-V1
+TAG: LEEWAY-DEVICE-BRIDGE-REMOTE-MCP-BOOTSTRAP-V2
 WHO: LeeWay Industries, owner-authorized Device Bridge maintainers.
-WHAT: Authenticated stateless Streamable HTTP transport for canonical read-only MCP tools.
-WHEN: Remote MCP integration qualification; no production deployment asserted.
+WHAT: Authenticated stateless Streamable HTTP transport with mandatory LeeWay skill bootstrap before read-only tool access.
+WHEN: 2026-12-18; production runtime status remains host-dependent.
 WHERE: apps/desktop/remote-mcp-http.mjs
-WHY: Reuse canonical Device Bridge tool registration without granting remote execution.
-HOW: Authenticated request -> canonical createServer(discoveryOnly) -> SDK HTTP transport.
+WHY: Ensure remote clients inherit the mandatory LeeWay skill core without granting remote execution.
+HOW: Authenticated request -> canonical createServer(discoveryOnly, requireMandatorySkillBootstrap) -> SDK HTTP transport.
 AUTHORITY: Authentication callback is supplied by approved host; no OAuth issuer is created here.
 LICENSE: MIT
 */
