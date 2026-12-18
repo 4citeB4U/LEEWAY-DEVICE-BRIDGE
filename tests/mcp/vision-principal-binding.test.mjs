@@ -62,7 +62,8 @@ test('MCP Vision principal is derived from host auth and rejects a forged client
       requestInit: { headers: { Authorization: 'Bearer ' + token, 'x-leeway-skill-session-id': randomUUID() } }
     }));
     const bootstrap = await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} });
-    const bootstrapData = JSON.parse(bootstrap.content[0].text);\n    assert.equal(bootstrapData.state, 'BOOTSTRAP_LOADED', JSON.stringify(bootstrapData));
+    const bootstrapData = JSON.parse(bootstrap.content[0].text);
+    assert.equal(bootstrapData.state, 'BOOTSTRAP_LOADED', JSON.stringify(bootstrapData));
     return client;
   }
   const llm = await connect('llm-one');
