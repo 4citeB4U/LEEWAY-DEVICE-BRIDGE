@@ -16,11 +16,28 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'leeway-mcp-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   await fs.mkdir(path.join(root, 'workspace'));
-  await fs.writeFile(path.join(root, 'config.json'), JSON.stringify({ devices: [{ id: 'test-host', type: 'desktop', workspace: 'workspace', grants: ['device.health', 'device.files.read', 'device.files.write', 'device.ui.tap'] }], receipts: 'receipts.jsonl' }));
+  const skillsRoot = path.join(root, 'skills');
+  await fs.mkdir(skillsRoot);
+  const mandatorySkillIds = [
+    'leeway-engineering-master', 'leeway-standards-enforcer', 'leeway-engineering-header',
+    'leeway-dialect-and-executive-presence', 'leeway-agent-operating-loop',
+    'leeway-human-conversation', 'leeway-og-expressive-identity', 'leeway-skill-orchestrator'
+  ];
+  for (const skillId of mandatorySkillIds) {
+    const dir = path.join(skillsRoot, skillId);
+    await fs.mkdir(dir);
+    await fs.writeFile(path.join(dir, 'SKILL.md'), `---\\nname: ${skillId}\\ndescription: Mandatory bootstrap test fixture\\n---\\n# ${skillId}\\n`);
+  }
+  await fs.writeFile(path.join(root, 'config.json'), JSON.stringify({ devices: [{ id: 'test-host', type: 'desktop', workspace: 'workspace', skillsRoot: 'skills', grants: ['device.health', 'device.files.read', 'device.files.write', 'device.ui.tap', 'skills.list', 'skills.read'] }], receipts: 'receipts.jsonl' }));
   const client = new Client({ name: 'acceptance-test', version: '1.0.0' });
   const transport = new StdioClientTransport({ command: process.execPath, args: [path.resolve('apps/desktop/mcp-server.mjs'), path.join(root, 'config.json')], stderr: 'pipe' });
   t.after(() => client.close());
   await client.connect(transport);
+  const bootstrapResult = await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} });
+  const bootstrap = JSON.parse(bootstrapResult.content[0].text);
+  assert.equal(bootstrap.state, 'BOOTSTRAP_LOADED');
+  assert.deepEqual(bootstrap.loadedSkillIds.sort(), mandatorySkillIds.slice().sort());
+  assert.equal(bootstrap.canonicalStandardsReadByThisTool, false);
   assert.match(client.getInstructions() || '', /LeeWay Device Bridge Agent Operating Contract/);
   assert.match(client.getInstructions() || '', /INVESTIGATE.*CONTINUE/);
   const listing = await client.listTools();
@@ -29,7 +46,7 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   const contractResult = await client.callTool({ name: 'leeway_operating_contract', arguments: {} });
   const contract = JSON.parse(contractResult.content[0].text);
   assert.equal(contract.contractId, 'LEEWAY_DEVICE_BRIDGE_AGENT_OPERATING_CONTRACT');
-  assert.equal(contract.version, '1.2.0');
+  assert.equal(contract.version, '1.3.0');
   assert.match(contract.contract, /GATE 0 — AGENT LEE VOICE IS MANDATORY/);
   assert.match(contract.contract, /GATE0_RESPONSE_FAIL/);
   assert.match(contract.contract, /4citeB4U\/LeeWay-Standards/);
