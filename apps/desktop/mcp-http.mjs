@@ -1,8 +1,8 @@
 /*
 LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.MCP
-TAG: LEEWAY_AUTHENTICATED_HTTP_MCP
-5WH: WHAT=Stateless HTTP MCP ingress; WHY=Route all devices through the existing Bridge; WHO=LeeWay Industries; WHERE=apps/desktop/mcp-http.mjs; WHEN=2026-10-26; HOW=Authenticate then resolve owner-scoped Bridge then shared MCP tools.
+TAG: LEEWAY_AUTHENTICATED_HTTP_MCP_MANDATORY_SKILL_BOOTSTRAP_V1
+5WH:\nWHAT = Stateless authenticated HTTP MCP ingress with mandatory inherited LeeWay skill bootstrap.\nWHY = Prevent authenticated HTTP clients from bypassing the same Standards and skill gates as stdio clients.\nWHO = LeeWay Industries; trusted Runtime supplies authentication, device scope, admission and durable evidence.\nWHERE = apps/desktop/mcp-http.mjs\nWHEN = 2026-12-18\nHOW = Authenticate, resolve owner-scoped Bridge, then create the canonical MCP server with mandatory bootstrap enabled.
 AUTHORIZED_ROLES: Trusted Runtime startup supplies authentication, device scope, admission and durable evidence.
 LICENSE: MIT
 */
