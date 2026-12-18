@@ -210,7 +210,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     } catch { return result({ ok: false, error: 'DISCOVERY_FAILED' }); }
   });
   // Never advertise agent-facing optical operations without an identity supplied by trusted Runtime or authenticated MCP ingress.
-  const selectedCapabilities = discoveryOnly ? [...new Set(readOnlyCapabilities)] :
+  const selectedCapabilities = discoveryOnly ? [...new Set([...readOnlyCapabilities, ...(requireMandatorySkillBootstrap ? ['skills.list', 'skills.read'] : [])])] :
     Object.keys(schemas).filter(name => !name.startsWith('vision.') || boundVisionClientId !== null);
   for (const capability of selectedCapabilities) {
     const schema = schemas[capability];
