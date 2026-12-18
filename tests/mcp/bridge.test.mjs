@@ -38,7 +38,7 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   for (const skillId of mandatorySkillIds) {
     const dir = path.join(skillsRoot, skillId);
     await fs.mkdir(dir);
-    await fs.writeFile(path.join(dir, 'SKILL.md'), `---\\nname: ${skillId}\\ndescription: Mandatory bootstrap test fixture\\n---\\n# ${skillId}\\n`);
+    await fs.writeFile(path.join(dir, 'SKILL.md'), `---\nname: ${skillId}\ndescription: Mandatory bootstrap test fixture\n---\n# ${skillId}\n`);
   }
   await fs.writeFile(path.join(root, 'config.json'), JSON.stringify({ devices: [{ id: 'test-host', type: 'desktop', workspace: 'workspace', skillsRoot: 'skills', grants: ['device.health', 'device.files.read', 'device.files.write', 'device.ui.tap', 'skills.list', 'skills.read'] }], receipts: 'receipts.jsonl' }));
   const client = new Client({ name: 'acceptance-test', version: '1.0.0' });
