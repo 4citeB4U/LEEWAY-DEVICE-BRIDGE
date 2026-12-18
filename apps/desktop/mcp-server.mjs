@@ -122,6 +122,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
   });
   const result = value => ({ content: [{ type: 'text', text: JSON.stringify(value) }], ...(value.ok === false ? { isError: true } : {}) });
   const mandatorySkillIds = [
+    'moe-skill-master',
     'leeway-engineering-master',
     'leeway-standards-enforcer',
     'leeway-engineering-header',
