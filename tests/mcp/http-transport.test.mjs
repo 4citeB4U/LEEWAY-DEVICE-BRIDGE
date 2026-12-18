@@ -1,20 +1,29 @@
 /*
 LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.TEST
-TAG: LEEWAY_HTTP_MCP_ACCEPTANCE
-5WH: WHAT=HTTP MCP integration tests; WHY=Prove common routing and principal isolation; WHO=LeeWay Industries; WHERE=tests/mcp/http-transport.test.mjs; WHEN=2026-10-26; HOW=Real SDK client and HTTP server with explicit test-only providers.
+TAG: LEEWAY_HTTP_MCP_ACCEPTANCE_MANDATORY_SKILL_BOOTSTRAP_V1
+5WH:
+WHAT = HTTP MCP integration tests for mandatory skill bootstrap, routing and principal isolation.
+WHY = Prove stateless authenticated HTTP sessions cannot use Device Bridge tools before loading the mandatory core.
+WHO = LeeWay Industries; Device Bridge maintainers and CI.
+WHERE = tests/mcp/http-transport.test.mjs
+WHEN = 2026-12-18
+HOW = Real SDK client, unique session headers, synthetic skill source, and explicit test-only providers.
 LICENSE: MIT
 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { Bridge, digest } from '../../packages/protocol/index.mjs';
 import { createRemoteMcpHandler } from '../../apps/desktop/mcp-http.mjs';
+import { createSkillSource } from './skill-source-fixture.mjs';
 
 async function fixture(t, options = {}) {
   const executed = [], receipts = [];
+  const skillSource = await createSkillSource(t);
   const identities = ['android-unit','ios-unit','windows-unit','linux-unit','future-unit'];
   let resolutions = 0;
   const server = createServer();
@@ -23,11 +32,12 @@ async function fixture(t, options = {}) {
   const handler = createRemoteMcpHandler({
     allowedHosts: [url.host],
     authenticate: async req => req.headers.authorization === 'Bearer test-owner'
-      ? 'owner' : req.headers.authorization === 'Bearer test-limited' ? 'limited' : null,
+      ? { subject: 'owner' } : req.headers.authorization === 'Bearer test-limited' ? { subject: 'limited' } : null,
+    resolveSkillSource: async () => skillSource,
     resolveBridge: async principal => {
       resolutions++;
       if (options.unavailable) return null;
-      const ids = principal === 'owner' ? identities : ['ios-unit'];
+      const ids = principal.subject === 'owner' ? identities : ['ios-unit'];
       return new Bridge(ids.map(id => ({
         id, grants: ['device.health','device.files.write'],
         adapter: {
@@ -66,8 +76,11 @@ async function fixture(t, options = {}) {
     const client = new Client({ name:'transport-test', version:'1.0.0' });
     clients.push(client);
     await client.connect(new StreamableHTTPClientTransport(url, {
-      requestInit: { headers: { Authorization:'Bearer '+token } }
+      requestInit: { headers: { Authorization:'Bearer '+token, 'x-leeway-skill-session-id': randomUUID() } }
     }));
+    const bootstrap = decode(await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} }));
+    assert.equal(bootstrap.state, 'BOOTSTRAP_LOADED');
+    assert.equal(bootstrap.loadedSkillIds.length, 9);
     return client;
   }
   return {url,connect,executed,receipts,resolutions:()=>resolutions};
