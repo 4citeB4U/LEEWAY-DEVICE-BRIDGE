@@ -59,7 +59,7 @@ async function fixture(t, options = {}) {
       });
     },
     ...(options.cardProvider ? {
-      resolveComplianceCardProvider: async principal => principal === 'owner'
+      resolveComplianceCardProvider: async principal => principal?.subject === 'owner'
         ? async ({deviceId,capability,args}) => ({
           taskId:'http-card',agentId:'ChatGPT',deviceId,capability,argumentsHash:digest(args),
         })
