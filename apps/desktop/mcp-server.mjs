@@ -200,6 +200,18 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
         }
         loaded.push({ skillId, sha256: source.sha256, bytes: source.bytes, content: source.content });
       }
+      const rootInstructions = [];
+      for (const file of ['AGENTS.md', 'MEMORY.md']) {
+        const content = await fs.readFile(path.resolve(__dirname, '../..', file), 'utf8');
+        const bytes = Buffer.byteLength(content, 'utf8');
+        if (bytes > 262144) throw new Error('ROOT_INSTRUCTION_FILE_TOO_LARGE');
+        rootInstructions.push({
+          path: file,
+          sha256: createHash('sha256').update(content, 'utf8').digest('hex'),
+          bytes,
+          content,
+        });
+      }
       for (const item of loaded) loadedMandatorySkills.add(item.skillId);
       bootstrapComplete = mandatorySkillIds.every(skillId => loadedMandatorySkills.has(skillId));
       return result({
@@ -210,6 +222,8 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
         sourceDeviceId: skillHost.id,
         sourceAuthority: 'CONFIGURED_REFERENCE_ONLY_AGENT_SKILLS_CATALOG',
         sourceReadState: 'READ_BACK_HASH_VERIFIED',
+        rootInstructionReadState: 'READ_BACK_HASHED',
+        rootInstructions,
         loadedSkillIds: [...loadedMandatorySkills],
         requiredSkillIds: mandatorySkillIds,
         skills: loaded,
