@@ -183,9 +183,11 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     }
 
     try {
-      const catalog = await skillHost.adapter.skills.list({ query: '', offset: 0, limit: 100 });
       const loaded = [];
+      let missingSkillId = null;
       for (const skillId of mandatorySkillIds) {
+        missingSkillId = skillId;
+        const catalog = await skillHost.adapter.skills.list({ query: skillId, offset: 0, limit: 100 });
         const entry = catalog.skills.find(item => item.skillId === skillId);
         if (!entry || typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
           throw new Error('MANDATORY_SKILL_MISSING_OR_UNHASHED');
@@ -232,6 +234,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
           ? error.message : 'MANDATORY_SKILL_BOOTSTRAP_READ_FAILED',
         requiredSkillIds: mandatorySkillIds,
         loadedSkillIds: [],
+        missingSkillId,
         operationMayHaveExecuted: false,
       });
     }
