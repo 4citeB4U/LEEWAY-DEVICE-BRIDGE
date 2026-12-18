@@ -140,7 +140,8 @@ export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveCom
         // Trust only the host-authenticated principal, never caller-supplied vision arguments.
         visionClientId: typeof principal === 'object' && principal !== null &&
           typeof principal.visionClientId === 'string' ? principal.visionClientId : null,
-        requireMandatorySkillBootstrap: true, bootstrapState,\n        skillSourceProvider: resolveSkillSource ? async () => resolveSkillSource(principal) : null });
+        requireMandatorySkillBootstrap: true, bootstrapState,
+        skillSourceProvider: resolveSkillSource ? async () => resolveSkillSource(principal) : null });
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,
