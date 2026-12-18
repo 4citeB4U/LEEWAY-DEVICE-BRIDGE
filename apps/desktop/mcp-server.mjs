@@ -184,6 +184,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       });
     }
 
+    let missingSkillId = null;
     try {
       const policyPath = path.resolve(skillHost.adapter.skills.root, '../config/mandatory-skill-bootstrap.v1.json');
       const policyText = await fs.readFile(policyPath, 'utf8');
@@ -195,7 +196,6 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       }
       const policySha256 = createHash('sha256').update(policyText, 'utf8').digest('hex');
       const loaded = [];
-      let missingSkillId = null;
       for (const skillId of mandatorySkillIds) {
         missingSkillId = skillId;
         const catalog = await skillHost.adapter.skills.list({ query: skillId, offset: 0, limit: 100 });
