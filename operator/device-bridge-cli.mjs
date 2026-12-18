@@ -136,6 +136,30 @@ async function main() {
     try {
       await client.connect(transport);
       const tools = await client.listTools();
+
+      // LeeWay mandatory skill bootstrap precedes governed discovery.
+      const bootstrap = await client.callTool({
+        name: 'leeway_skill_bootstrap',
+        arguments: {}
+      });
+
+      if (bootstrap.isError || !bootstrap.content?.[0]?.text) {
+        throw new Error('LEEWAY_SKILL_BOOTSTRAP_FAILED');
+      }
+
+      const bootstrapData = JSON.parse(bootstrap.content[0].text);
+
+      if (
+        bootstrapData.state !== 'BOOTSTRAP_LOADED' ||
+        bootstrapData.sourceReadState !== 'READ_BACK_HASH_VERIFIED' ||
+        bootstrapData.rootInstructionReadState !== 'READ_BACK_HASHED' ||
+        !Array.isArray(bootstrapData.loadedSkillIds) ||
+        bootstrapData.loadedSkillIds.length === 0 ||
+        !/^[a-f0-9]{64}$/.test(bootstrapData.policySha256 || '')
+      ) {
+        throw new Error('LEEWAY_SKILL_BOOTSTRAP_NOT_QUALIFIED');
+      }
+
       const response = await client.callTool({ name: 'bridge_devices', arguments: {} });
       if (response.isError || !response.content?.[0]?.text) throw new Error('MCP_DEVICE_DISCOVERY_FAILED');
       const devices = JSON.parse(response.content[0].text);
