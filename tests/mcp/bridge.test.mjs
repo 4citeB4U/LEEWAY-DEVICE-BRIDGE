@@ -31,7 +31,7 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   const skillsRoot = path.join(root, 'skills');
   await fs.mkdir(skillsRoot);
   const mandatorySkillIds = [
-    'leeway-engineering-master', 'leeway-standards-enforcer', 'leeway-engineering-header',
+    'moe-skill-master', 'leeway-engineering-master', 'leeway-standards-enforcer', 'leeway-engineering-header',
     'leeway-dialect-and-executive-presence', 'leeway-agent-operating-loop',
     'leeway-human-conversation', 'leeway-og-expressive-identity', 'leeway-skill-orchestrator'
   ];
