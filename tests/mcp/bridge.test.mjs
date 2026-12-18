@@ -28,6 +28,8 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'leeway-mcp-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
   await fs.mkdir(path.join(root, 'workspace'));
+  await fs.writeFile(path.join(root, 'AGENTS.md'), '# Test Agent Skills instructions');
+  await fs.writeFile(path.join(root, 'MEMORY.md'), '# Test Agent Skills memory');
   const skillsRoot = path.join(root, 'skills');
   await fs.mkdir(skillsRoot);
   const mandatorySkillIds = [
