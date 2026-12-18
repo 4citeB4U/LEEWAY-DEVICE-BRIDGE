@@ -8,7 +8,7 @@ WHY = Prevent connected clients from bypassing LeeWay Standards, engineering, 5W
 WHO = LeeWay Device Bridge maintainers; authenticated Runtime and authorized contributors.
 WHERE = apps/desktop/mcp-server.mjs
 WHEN = 2026-12-18
-HOW = Deliver MCP operating instructions, hash-read the eight mandatory skills from a configured reference-only catalog, and fail closed until complete.
+HOW = Deliver MCP operating instructions, hash-read the nine mandatory skills from a configured reference-only catalog, and fail closed until complete.
 AUTHORITY: LeeWay Standards; device execution remains subject to Runtime/C3 admission.
 LICENSE: MIT
 */
@@ -151,8 +151,8 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
 
   server.registerTool('leeway_skill_bootstrap', {
     title: 'Mandatory LeeWay skill bootstrap',
-    description: 'First MCP tool call for LeeWay work. Starts mandatory skill inheritance. Then use skills_list and skills_read to read every required skill by its returned SHA-256 before using any other LeeWay tool.',
-    inputSchema: {},
+    description: 'First MCP tool call for LeeWay work. Returns the complete hash-verified bundle of all nine mandatory skills plus root AGENTS.md and MEMORY.md. All other LeeWay tools remain blocked until this succeeds.',
+    inputSchema: z.object({}),
   }, async () => {
     if (!requireMandatorySkillBootstrap) {
       return result({
