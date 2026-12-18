@@ -117,15 +117,19 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     'leeway-og-expressive-identity',
     'leeway-skill-orchestrator',
   ];
-  let bootstrapStarted = false;
   let bootstrapComplete = !requireMandatorySkillBootstrap;
   const loadedMandatorySkills = new Set();
   const registerGovernedTool = (name, config, handler) => server.registerTool(name, config, async (args, extra) => {
-    if (requireMandatorySkillBootstrap && name !== 'leeway_skill_bootstrap' && !bootstrapStarted) {
-      return result({ ok: false, error: 'LEEWAY_SKILL_BOOTSTRAP_REQUIRED', requiredFirstTool: 'leeway_skill_bootstrap', operationMayHaveExecuted: false });
-    }
-    if (requireMandatorySkillBootstrap && !bootstrapComplete && !['leeway_skill_bootstrap', 'skills_list', 'skills_read'].includes(name)) {
-      return result({ ok: false, error: 'LEEWAY_MANDATORY_SKILLS_NOT_LOADED', requiredSkillIds: mandatorySkillIds, loadedSkillIds: [...loadedMandatorySkills], missingSkillIds: mandatorySkillIds.filter(id => !loadedMandatorySkills.has(id)), operationMayHaveExecuted: false });
+    if (requireMandatorySkillBootstrap && name !== 'leeway_skill_bootstrap' && !bootstrapComplete) {
+      return result({
+        ok: false,
+        error: loadedMandatorySkills.size ? 'LEEWAY_MANDATORY_SKILLS_NOT_LOADED' : 'LEEWAY_SKILL_BOOTSTRAP_REQUIRED',
+        requiredFirstTool: 'leeway_skill_bootstrap',
+        requiredSkillIds: mandatorySkillIds,
+        loadedSkillIds: [...loadedMandatorySkills],
+        missingSkillIds: mandatorySkillIds.filter(id => !loadedMandatorySkills.has(id)),
+        operationMayHaveExecuted: false,
+      });
     }
     return handler(args, extra);
   });
@@ -135,22 +139,88 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     description: 'First MCP tool call for LeeWay work. Starts mandatory skill inheritance. Then use skills_list and skills_read to read every required skill by its returned SHA-256 before using any other LeeWay tool.',
     inputSchema: {},
   }, async () => {
-    bootstrapStarted = true;
-    return result({
-      ok: true,
-      state: requireMandatorySkillBootstrap ? (bootstrapComplete ? 'ALREADY_COMPLETE' : 'SKILL_LOAD_REQUIRED') : 'INFORMATIONAL_ONLY',
-      policyId: 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1',
-      policyVersion: '1.0.0',
-      requiredSkillIds: mandatorySkillIds,
-      requiredFirstRead: [
-        'https://github.com/4citeB4U/LeeWay-Standards/blob/main/Docs/governance/LEEWAY-CANONICAL-ENGINEERING-LAWS.md',
-        'https://github.com/4citeB4U/LeeWay-Standards/blob/main/standards/PERMANENT-ENGINEERING-RULES.md',
-        'https://github.com/4citeB4U/LeeWay-Engineering/blob/main/contracts/EDUCATIONAL-ADOPTION-CONTRACT.md',
-        'https://github.com/4citeB4U/Receipt-Authority/blob/main/README.md',
-      ],
-      next: 'Call skills_list, then skills_read for each requiredSkillId using the exact SHA-256 returned by skills_list. Other LeeWay tools remain blocked until all eight required skills have been read.',
-      bootstrapDoesNotGrantDeviceAuthority: true,
-    });
+    if (!requireMandatorySkillBootstrap) {
+      return result({
+        ok: true,
+        state: 'INFORMATIONAL_ONLY',
+        policyId: 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1',
+        policyVersion: '1.0.0',
+        requiredSkillIds: mandatorySkillIds,
+        bootstrapDoesNotGrantDeviceAuthority: true,
+      });
+    }
+
+    const skillHost = [...bridge.devices.values()].find(device =>
+      device.grants.includes('skills.list') &&
+      device.grants.includes('skills.read') &&
+      device.adapter?.skills &&
+      typeof device.adapter.skills.list === 'function' &&
+      typeof device.adapter.skills.read === 'function'
+    );
+    if (!skillHost) {
+      return result({
+        ok: false,
+        state: 'LEEWAY_SKILL_AUTHORITY_BLOCKED',
+        error: 'LEEWAY_SKILL_SOURCE_UNAVAILABLE',
+        requiredSkillIds: mandatorySkillIds,
+        operationMayHaveExecuted: false,
+        detail: 'Configure an authorized reference-only Agent Skills source with skills.list and skills.read. No device operation was attempted.',
+      });
+    }
+
+    try {
+      const catalog = await skillHost.adapter.skills.list({ query: '', offset: 0, limit: 100 });
+      const loaded = [];
+      for (const skillId of mandatorySkillIds) {
+        const entry = catalog.skills.find(item => item.skillId === skillId);
+        if (!entry || typeof entry.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
+          throw new Error('MANDATORY_SKILL_MISSING_OR_UNHASHED');
+        }
+        const source = await skillHost.adapter.skills.read({ skillId, expectedSha256: entry.sha256 });
+        if (source.referenceOnly !== true || source.workflowExecuted !== false ||
+            source.skillId !== skillId || source.sha256 !== entry.sha256 ||
+            typeof source.content !== 'string' || source.content.length === 0) {
+          throw new Error('MANDATORY_SKILL_SOURCE_READBACK_INVALID');
+        }
+        loaded.push({ skillId, sha256: source.sha256, bytes: source.bytes, content: source.content });
+      }
+      for (const item of loaded) loadedMandatorySkills.add(item.skillId);
+      bootstrapComplete = mandatorySkillIds.every(skillId => loadedMandatorySkills.has(skillId));
+      return result({
+        ok: bootstrapComplete,
+        state: bootstrapComplete ? 'BOOTSTRAP_LOADED' : 'LEEWAY_SKILL_AUTHORITY_BLOCKED',
+        policyId: 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1',
+        policyVersion: '1.0.0',
+        sourceDeviceId: skillHost.id,
+        sourceAuthority: 'CONFIGURED_REFERENCE_ONLY_AGENT_SKILLS_CATALOG',
+        sourceReadState: 'READ_BACK_HASH_VERIFIED',
+        loadedSkillIds: [...loadedMandatorySkills],
+        requiredSkillIds: mandatorySkillIds,
+        skills: loaded,
+        requiredFirstRead: [
+          'https://github.com/4citeB4U/LeeWay-Standards/blob/main/Docs/governance/LEEWAY-CANONICAL-ENGINEERING-LAWS.md',
+          'https://github.com/4citeB4U/LeeWay-Standards/blob/main/standards/PERMANENT-ENGINEERING-RULES.md',
+          'https://github.com/4citeB4U/LeeWay-Engineering/blob/main/contracts/EDUCATIONAL-ADOPTION-CONTRACT.md',
+          'https://github.com/4citeB4U/Receipt-Authority/blob/main/README.md',
+        ],
+        canonicalStandardsReadByThisTool: false,
+        bootstrapDoesNotGrantDeviceAuthority: true,
+        execution: 'NOT_RUN',
+        workflowExecuted: false,
+      });
+    } catch (error) {
+      loadedMandatorySkills.clear();
+      bootstrapComplete = false;
+      return result({
+        ok: false,
+        state: 'LEEWAY_SKILL_AUTHORITY_BLOCKED',
+        error: error instanceof Error && /^[A-Z][A-Z0-9_]{0,127}$/.test(error.message)
+          ? error.message : 'MANDATORY_SKILL_BOOTSTRAP_READ_FAILED',
+        requiredSkillIds: mandatorySkillIds,
+        loadedSkillIds: [],
+        operationMayHaveExecuted: false,
+      });
+    }
   });
   registerGovernedTool('leeway_operating_contract', {
     title: 'LeeWay agent operating contract',
