@@ -76,7 +76,7 @@ test('production Device Bridge MCP blocks tools until all mandatory skills are r
 
   const bootstrap = await client.callTool({ name: 'leeway_skill_bootstrap', arguments: {} });
   const bootstrapData = JSON.parse(bootstrap.content[0].text);
-  assert.equal(bootstrapData.state, 'BOOTSTRAP_LOADED');
+  assert.equal(bootstrapData.state, 'BOOTSTRAP_LOADED', JSON.stringify(bootstrapData));
   assert.deepEqual(bootstrapData.loadedSkillIds.sort(), requiredSkillIds.slice().sort());
   assert.equal(bootstrapData.sourceReadState, 'READ_BACK_HASH_VERIFIED');
   assert.match(bootstrapData.policySha256, /^[a-f0-9]{64}$/);
