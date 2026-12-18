@@ -40,6 +40,13 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
     await fs.mkdir(dir);
     await fs.writeFile(path.join(dir, 'SKILL.md'), `---\nname: ${skillId}\ndescription: Mandatory bootstrap test fixture\n---\n# ${skillId}\n`);
   }
+  const policyRoot = path.join(root, 'config');
+  await fs.mkdir(policyRoot);
+  await fs.writeFile(path.join(policyRoot, 'mandatory-skill-bootstrap.v1.json'), JSON.stringify({
+    policy_id: 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1',
+    schema_version: '1.0.0',
+    mandatory_skill_ids: mandatorySkillIds,
+  }));
   await fs.writeFile(path.join(root, 'config.json'), JSON.stringify({ devices: [{ id: 'test-host', type: 'desktop', workspace: 'workspace', skillsRoot: 'skills', grants: ['device.health', 'device.files.read', 'device.files.write', 'device.ui.tap', 'skills.list', 'skills.read'] }], receipts: 'receipts.jsonl' }));
   const client = new Client({ name: 'acceptance-test', version: '1.0.0' });
   const transport = new StdioClientTransport({ command: process.execPath, args: [path.resolve('apps/desktop/mcp-server.mjs'), path.join(root, 'config.json')], stderr: 'pipe' });
