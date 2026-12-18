@@ -101,13 +101,58 @@ function hasTrustedDeviceRegistration(deviceRegistry, bridge, deviceId) {
     record.platform.trim().length > 0 && hasSourceBoundWindowsIdentity(deviceId, record);
 }
 
-export function createServer(bridge, { discoveryOnly = false, readOnlyCapabilities = [], complianceCardProvider = null, visionClientId = null, deviceRegistry = bridge.deviceRegistry ?? null } = {}) {
+export function createServer(bridge, { discoveryOnly = false, readOnlyCapabilities = [], complianceCardProvider = null, visionClientId = null, deviceRegistry = bridge.deviceRegistry ?? null, requireMandatorySkillBootstrap = false } = {}) {
   const boundVisionClientId = typeof visionClientId === 'string' && visionClientId.trim() && visionClientId.length <= 128 ? visionClientId : null;
   const server = new McpServer({ name: 'leeway-device-bridge', version: '0.1.0' }, {
     instructions: LEEWAY_MCP_INSTRUCTIONS,
   });
   const result = value => ({ content: [{ type: 'text', text: JSON.stringify(value) }], ...(value.ok === false ? { isError: true } : {}) });
-  server.registerTool('leeway_operating_contract', {
+  const mandatorySkillIds = [
+    'leeway-engineering-master',
+    'leeway-standards-enforcer',
+    'leeway-engineering-header',
+    'leeway-dialect-and-executive-presence',
+    'leeway-agent-operating-loop',
+    'leeway-human-conversation',
+    'leeway-og-expressive-identity',
+    'leeway-skill-orchestrator',
+  ];
+  let bootstrapStarted = false;
+  let bootstrapComplete = !requireMandatorySkillBootstrap;
+  const loadedMandatorySkills = new Set();
+  const registerGovernedTool = (name, config, handler) => server.registerTool(name, config, async (args, extra) => {
+    if (requireMandatorySkillBootstrap && name !== 'leeway_skill_bootstrap' && !bootstrapStarted) {
+      return result({ ok: false, error: 'LEEWAY_SKILL_BOOTSTRAP_REQUIRED', requiredFirstTool: 'leeway_skill_bootstrap', operationMayHaveExecuted: false });
+    }
+    if (requireMandatorySkillBootstrap && !bootstrapComplete && !['leeway_skill_bootstrap', 'skills_list', 'skills_read'].includes(name)) {
+      return result({ ok: false, error: 'LEEWAY_MANDATORY_SKILLS_NOT_LOADED', requiredSkillIds: mandatorySkillIds, loadedSkillIds: [...loadedMandatorySkills], missingSkillIds: mandatorySkillIds.filter(id => !loadedMandatorySkills.has(id)), operationMayHaveExecuted: false });
+    }
+    return handler(args, extra);
+  });
+
+  server.registerTool('leeway_skill_bootstrap', {
+    title: 'Mandatory LeeWay skill bootstrap',
+    description: 'First MCP tool call for LeeWay work. Starts mandatory skill inheritance. Then use skills_list and skills_read to read every required skill by its returned SHA-256 before using any other LeeWay tool.',
+    inputSchema: {},
+  }, async () => {
+    bootstrapStarted = true;
+    return result({
+      ok: true,
+      state: requireMandatorySkillBootstrap ? (bootstrapComplete ? 'ALREADY_COMPLETE' : 'SKILL_LOAD_REQUIRED') : 'INFORMATIONAL_ONLY',
+      policyId: 'LEEWAY.MANDATORY.SKILL.BOOTSTRAP.V1',
+      policyVersion: '1.0.0',
+      requiredSkillIds: mandatorySkillIds,
+      requiredFirstRead: [
+        'https://github.com/4citeB4U/LeeWay-Standards/blob/main/Docs/governance/LEEWAY-CANONICAL-ENGINEERING-LAWS.md',
+        'https://github.com/4citeB4U/LeeWay-Standards/blob/main/standards/PERMANENT-ENGINEERING-RULES.md',
+        'https://github.com/4citeB4U/LeeWay-Engineering/blob/main/contracts/EDUCATIONAL-ADOPTION-CONTRACT.md',
+        'https://github.com/4citeB4U/Receipt-Authority/blob/main/README.md',
+      ],
+      next: 'Call skills_list, then skills_read for each requiredSkillId using the exact SHA-256 returned by skills_list. Other LeeWay tools remain blocked until all eight required skills have been read.',
+      bootstrapDoesNotGrantDeviceAuthority: true,
+    });
+  });
+  registerGovernedTool('leeway_operating_contract', {
     title: 'LeeWay agent operating contract',
     description: 'Read the versioned LeeWay engineering-loop and evidence contract delivered in MCP initialize instructions. Guidance does not grant capability or replace Runtime admission.',
     inputSchema: {},
@@ -118,7 +163,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     enforcementBoundary: 'CLIENT_GUIDANCE_AND_EXISTING_RUNTIME_ADMISSION',
     contract: LEEWAY_OPERATING_CONTRACT,
   }));
-  server.registerTool('device_workflow_plan', {
+  registerGovernedTool('device_workflow_plan', {
     description: 'Evaluate a bounded workflow against a caller-supplied snapshot. Returns proposals only. No device observation or execution is verified.',
     inputSchema: {
       deviceId: z.string().min(1).max(128),
@@ -138,7 +183,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       return result({ok:false, error:error.message});
     }
   });
-  server.registerTool('bridge_devices', { description: 'List configured adapters only when their device ID also exists in the trusted Runtime device registry. Configuration alone is not registration, and registration does not prove live reachability.', inputSchema: {} }, async () => {
+  registerGovernedTool('bridge_devices', { description: 'List configured adapters only when their device ID also exists in the trusted Runtime device registry. Configuration alone is not registration, and registration does not prove live reachability.', inputSchema: {} }, async () => {
     const registryBound = deviceRegistry instanceof Map || Array.isArray(deviceRegistry);
     const devices = trustedRegistryEntries(deviceRegistry)
       .filter(([id]) => hasTrustedDeviceRegistration(deviceRegistry, bridge, id))
@@ -150,7 +195,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       reachability: 'NOT_PROBED',
     });
   });
-  server.registerTool('bridge_capabilities', { description: 'Discover current capabilities for one device; grants and verification are distinct.', inputSchema: { deviceId: z.string().min(1).max(128) } }, async ({ deviceId }) => {
+  registerGovernedTool('bridge_capabilities', { description: 'Discover current capabilities for one device; grants and verification are distinct.', inputSchema: { deviceId: z.string().min(1).max(128) } }, async ({ deviceId }) => {
     try {
       const discovery = await bridge.discover(deviceId);
       const record = trustedRegistryRecord(deviceRegistry, deviceId);
@@ -169,9 +214,9 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
     Object.keys(schemas).filter(name => !name.startsWith('vision.') || boundVisionClientId !== null);
   for (const capability of selectedCapabilities) {
     const schema = schemas[capability];
-    if (!schema || (discoveryOnly && !['device.health', 'device.info', 'device.directories.list', 'device.files.read', 'model.hub.catalog'].includes(capability)))
+    if (!schema || (discoveryOnly && !['device.health', 'device.info', 'device.directories.list', 'device.files.read', 'model.hub.catalog', ...(requireMandatorySkillBootstrap ? ['skills.list', 'skills.read'] : [])].includes(capability)))
       throw new Error('DISCOVERY_READ_ONLY_CAPABILITY_DENIED');
-    server.registerTool(capability.replaceAll('.', '_'), {
+    registerGovernedTool(capability.replaceAll('.', '_'), {
       description: `Invoke ${capability} on an explicitly granted device. Availability is checked for each call; unsupported platforms fail closed.`,
       inputSchema: {
         deviceId: z.string().min(1).max(128),
@@ -190,6 +235,12 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
         catch { return result({ ok: false, error: 'COMPLIANCE_CARD_PROVIDER_FAILED', operationMayHaveExecuted: false }); }
       }
       const value = await bridge.call(deviceId, capability, args, { complianceCard: effectiveComplianceCard });
+      if (requireMandatorySkillBootstrap && capability === 'skills.read' && value.ok === true &&
+          value.result?.referenceOnly === true && value.result?.workflowExecuted === false &&
+          mandatorySkillIds.includes(args.skillId)) {
+        loadedMandatorySkills.add(args.skillId);
+        if (mandatorySkillIds.every(skillId => loadedMandatorySkills.has(skillId))) bootstrapComplete = true;
+      }
       if (capability === 'device.screen.capture') return screenResult(value) || result(value);
       if (capability === 'vision.frames.observe') return visionFrameResult(value) || result(value);
       return result(value);
@@ -313,6 +364,7 @@ export async function start(configPath, runtimeInput = null) {
     complianceCardProvider: runtimeComposition?.complianceCardProvider ?? null,
     visionClientId: runtimeComposition?.visionClientId ?? null,
     deviceRegistry: runtimeComposition?.deviceRegistry ?? null,
+    requireMandatorySkillBootstrap: true,
   });
   await server.connect(new StdioServerTransport());
   return server;
