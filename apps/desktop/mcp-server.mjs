@@ -115,7 +115,7 @@ function hasTrustedDeviceRegistration(deviceRegistry, bridge, deviceId) {
     record.platform.trim().length > 0 && hasSourceBoundWindowsIdentity(deviceId, record);
 }
 
-export function createServer(bridge, { discoveryOnly = false, readOnlyCapabilities = [], complianceCardProvider = null, visionClientId = null, deviceRegistry = bridge.deviceRegistry ?? null, requireMandatorySkillBootstrap = false, bootstrapState = null } = {}) {
+export function createServer(bridge, { discoveryOnly = false, readOnlyCapabilities = [], complianceCardProvider = null, visionClientId = null, deviceRegistry = bridge.deviceRegistry ?? null, requireMandatorySkillBootstrap = false, bootstrapState = null, skillSourceProvider = null } = {}) {
   const boundVisionClientId = typeof visionClientId === 'string' && visionClientId.trim() && visionClientId.length <= 128 ? visionClientId : null;
   const server = new McpServer({ name: 'leeway-device-bridge', version: '0.1.0' }, {
     instructions: LEEWAY_MCP_INSTRUCTIONS,
@@ -165,14 +165,16 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
       });
     }
 
-    const skillHost = [...bridge.devices.values()].find(device =>
-      Array.isArray(device.grants) &&
-      device.grants.includes('skills.list') &&
-      device.grants.includes('skills.read') &&
-      device.adapter?.skills &&
-      typeof device.adapter.skills.list === 'function' &&
-      typeof device.adapter.skills.read === 'function'
-    );
+    const skillHost = skillSourceProvider
+      ? await skillSourceProvider()
+      : [...bridge.devices.values()].find(device =>
+          Array.isArray(device.grants) &&
+          device.grants.includes('skills.list') &&
+          device.grants.includes('skills.read') &&
+          device.adapter?.skills &&
+          typeof device.adapter.skills.list === 'function' &&
+          typeof device.adapter.skills.read === 'function'
+        );
     if (!skillHost) {
       return result({
         ok: false,
