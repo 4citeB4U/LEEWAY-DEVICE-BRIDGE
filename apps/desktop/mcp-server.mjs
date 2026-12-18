@@ -1,3 +1,17 @@
+/*
+LEEWAY HEADER — DO NOT REMOVE
+REGION: LEEWAY.DEVICE.BRIDGE.MCP_SERVER
+TAG: SERVER.DEVICE_BRIDGE.MCP.MANDATORY_SKILL_BOOTSTRAP.V1
+5WH:
+WHAT = Expose Device Bridge MCP tools with mandatory LeeWay skill inheritance before other tool calls.
+WHY = Prevent connected clients from bypassing LeeWay Standards, engineering, 5WH header and dialect requirements.
+WHO = LeeWay Device Bridge maintainers; authenticated Runtime and authorized contributors.
+WHERE = apps/desktop/mcp-server.mjs
+WHEN = 2026-12-18
+HOW = Deliver MCP operating instructions, hash-read the eight mandatory skills from a configured reference-only catalog, and fail closed until complete.
+AUTHORITY: LeeWay Standards; device execution remains subject to Runtime/C3 admission.
+LICENSE: MIT
+*/
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
