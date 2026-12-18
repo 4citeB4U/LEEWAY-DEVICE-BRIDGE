@@ -15,7 +15,7 @@ LICENSE: MIT
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -31,6 +31,8 @@ import { RelayAdapter } from '../../packages/agent-relay/index.mjs';
 import { DesktopAdapter } from './adapter.mjs';
 import { PhysicalAndroidAdapter, PhysicalAppleAdapter } from '../../operator/physical-adapters.mjs';
 import { createC3AdmissionBinding } from '../../operator/c3-admission-binding.mjs';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 import {
   requireHostInjectedC3Composition,
   requireTrustedRuntimeComposition,
