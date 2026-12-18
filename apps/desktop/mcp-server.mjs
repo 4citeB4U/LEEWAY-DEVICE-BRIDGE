@@ -151,7 +151,7 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
 
   server.registerTool('leeway_skill_bootstrap', {
     title: 'Mandatory LeeWay skill bootstrap',
-    description: 'First MCP tool call for LeeWay work. Returns the complete hash-verified bundle of all nine mandatory skills plus root AGENTS.md and MEMORY.md. All other LeeWay tools remain blocked until this succeeds.',
+    description: 'First MCP tool call for LeeWay work. Returns the complete hash-verified bundle of all nine mandatory skills, Agent Skills AGENTS.md/MEMORY.md, and Device Bridge AGENTS.md. All other LeeWay tools remain blocked until this succeeds.',
     inputSchema: z.object({}),
   }, async () => {
     if (!requireMandatorySkillBootstrap) {
@@ -214,8 +214,9 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
         loaded.push({ skillId, sha256: source.sha256, bytes: source.bytes, content: source.content });
       }
       const rootInstructions = [];
+      const agentSkillsRoot = path.resolve(skillHost.adapter.skills.root, '..');
       for (const file of ['AGENTS.md', 'MEMORY.md']) {
-        const content = await fs.readFile(path.resolve(__dirname, '../..', file), 'utf8');
+        const content = await fs.readFile(path.join(agentSkillsRoot, file), 'utf8');
         const bytes = Buffer.byteLength(content, 'utf8');
         if (bytes > 262144) throw new Error('ROOT_INSTRUCTION_FILE_TOO_LARGE');
         rootInstructions.push({
@@ -225,6 +226,15 @@ export function createServer(bridge, { discoveryOnly = false, readOnlyCapabiliti
           content,
         });
       }
+      const deviceBridgeAgents = await fs.readFile(path.resolve(__dirname, '../..', 'AGENTS.md'), 'utf8');
+      const deviceBridgeAgentsBytes = Buffer.byteLength(deviceBridgeAgents, 'utf8');
+      if (deviceBridgeAgentsBytes > 262144) throw new Error('ROOT_INSTRUCTION_FILE_TOO_LARGE');
+      rootInstructions.push({
+        path: 'DEVICE_BRIDGE/AGENTS.md',
+        sha256: createHash('sha256').update(deviceBridgeAgents, 'utf8').digest('hex'),
+        bytes: deviceBridgeAgentsBytes,
+        content: deviceBridgeAgents,
+      });
       for (const item of loaded) loadedMandatorySkills.add(item.skillId);
       bootstrapComplete = mandatorySkillIds.every(skillId => loadedMandatorySkills.has(skillId));
       if (bootstrapState && typeof bootstrapState === 'object') {
