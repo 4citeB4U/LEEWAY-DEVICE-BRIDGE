@@ -53,7 +53,7 @@ Archive independently inspectable outcomes in `evidence/` where appropriate. Pre
 
 ## Mandatory inherited LeeWay skill bootstrap — Creator directive 2026-12-18
 
-Every LeeWay-connected MCP client MUST call leeway_skill_bootstrap as its first MCP tool call. In production startup, Device Bridge enables the fail-closed mandatory bootstrap gate. Before any other tool, the client must read all eight mandatory skills through the existing skills.list and skills.read capabilities, using the exact SHA-256 returned by the catalog:
+Every LeeWay-connected MCP client MUST call leeway_skill_bootstrap as its first MCP tool call. In production startup, Device Bridge enables the fail-closed mandatory bootstrap gate. Before any other tool, the client must receive all nine mandatory skills from the hash-verified reference-only bootstrap bundle, using the exact SHA-256 returned by the catalog:
 
 1. moe-skill-master
 2. leeway-engineering-master
@@ -65,7 +65,7 @@ Every LeeWay-connected MCP client MUST call leeway_skill_bootstrap as its first 
 8. leeway-og-expressive-identity
 9. leeway-skill-orchestrator
 
-Until all eight have been successfully read, only leeway_skill_bootstrap, skills_list and skills_read are permitted. For stateless HTTP MCP, each tools/call must also include X-Leeway-Skill-Session-Id, bound to the authenticated principal/token; state expires after four hours of inactivity and resets on server restart. Other tools return LEEWAY_SKILL_BOOTSTRAP_REQUIRED or LEEWAY_MANDATORY_SKILLS_NOT_LOADED without executing the requested operation. If the skill host or any required skill is unavailable, the client remains blocked from LeeWay device operations. Bootstrap does not grant device authority or bypass existing Runtime/C3 admission.
+Until the bootstrap tool has successfully returned all nine skills, only leeway_skill_bootstrap is permitted. For stateless HTTP MCP, each tools/call must also include X-Leeway-Skill-Session-Id, bound to the authenticated principal/token; state expires after four hours of inactivity and resets on server restart. Other tools return LEEWAY_SKILL_BOOTSTRAP_REQUIRED or LEEWAY_MANDATORY_SKILLS_NOT_LOADED without executing the requested operation. If the skill host or any required skill is unavailable, the client remains blocked from LeeWay device operations. Bootstrap does not grant device authority or bypass existing Runtime/C3 admission.
 
 The Agent Skills repository's config/mandatory-skill-bootstrap.v1.json is the shared policy reference. Read docs/DEVICE-BRIDGE-SKILL-BOOTSTRAP-CONTRACT.md in 4citeB4U/LeeWay-Agent-Skills for the cross-connection contract. A separately connected Agent Skills MCP has its own mandatory bootstrap gate; one connection does not silently confer another connection's state.
 
@@ -73,4 +73,4 @@ The non-removable core is additive: task-specific skills remain discoverable and
 
 Continuously apply leeway-dialect-and-executive-presence together with leeway-og-expressive-identity and leeway-human-conversation: composed Secretary-of-State-level briefing discipline, natural Southern cadence, original OG hip-hop-informed rhythm, poetic precision, visual storytelling, culturally intelligent vernacular when contextually appropriate, and factual accountability. No artist imitation, caricature, forced slang, or false Agent Lee identity.
 
-A successful bootstrap proves the eight source files were returned through the reference-only skill reader; it does not prove model comprehension, behavioral compliance, independent Veritas, or production acceptance.
+A successful bootstrap proves the nine source files were returned through the reference-only skill reader; it does not prove model comprehension, behavioral compliance, independent Veritas, or production acceptance.
