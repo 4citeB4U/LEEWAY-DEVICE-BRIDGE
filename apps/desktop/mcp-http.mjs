@@ -2,7 +2,13 @@
 LEEWAY HEADER — DO NOT REMOVE
 REGION: LEEWAY.DEVICE.BRIDGE.MCP
 TAG: LEEWAY_AUTHENTICATED_HTTP_MCP_MANDATORY_SKILL_BOOTSTRAP_V1
-5WH:\nWHAT = Stateless authenticated HTTP MCP ingress with mandatory inherited LeeWay skill bootstrap.\nWHY = Prevent authenticated HTTP clients from bypassing the same Standards and skill gates as stdio clients.\nWHO = LeeWay Industries; trusted Runtime supplies authentication, device scope, admission and durable evidence.\nWHERE = apps/desktop/mcp-http.mjs\nWHEN = 2026-12-18\nHOW = Authenticate, resolve owner-scoped Bridge, then create the canonical MCP server with mandatory bootstrap enabled.
+5WH:
+WHAT = Stateless authenticated HTTP MCP ingress with mandatory inherited LeeWay skill bootstrap.
+WHY = Prevent authenticated HTTP clients from bypassing the same Standards and skill gates as stdio clients.
+WHO = LeeWay Industries; trusted Runtime supplies authentication, device scope, admission and durable evidence.
+WHERE = apps/desktop/mcp-http.mjs
+WHEN = 2026-12-18
+HOW = Authenticate, resolve owner-scoped Bridge, then create the canonical MCP server with mandatory bootstrap enabled.
 AUTHORIZED_ROLES: Trusted Runtime startup supplies authentication, device scope, admission and durable evidence.
 LICENSE: MIT
 */
@@ -99,7 +105,8 @@ export function createRemoteMcpHandler({ authenticate, resolveBridge, resolveCom
         complianceCardProvider,
         // Trust only the host-authenticated principal, never caller-supplied vision arguments.
         visionClientId: typeof principal === 'object' && principal !== null &&
-          typeof principal.visionClientId === 'string' ? principal.visionClientId : null,\n        requireMandatorySkillBootstrap: true });
+          typeof principal.visionClientId === 'string' ? principal.visionClientId : null,
+        requireMandatorySkillBootstrap: true });
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,
