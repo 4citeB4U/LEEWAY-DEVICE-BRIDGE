@@ -61,7 +61,7 @@ export function createRemoteMcpHttpServer({ bridge, authenticate, host = '127.0.
   const publicResourceId = publicResource?.href;
   const bootstrapSessions = new Map();
   const getBootstrapState = (authorization, sessionId) => {
-    if (typeof authorization !== 'string' || !/^Bearer\\s+\\S+$/i.test(authorization) ||
+    if (typeof authorization !== 'string' || !/^Bearer\s+\S+$/i.test(authorization) ||
         typeof sessionId !== 'string' || !/^[A-Za-z0-9._:-]{16,128}$/.test(sessionId)) return null;
     const key = createHash('sha256').update(`${authorization}|${sessionId}`).digest('hex');
     const now = Date.now();
