@@ -1,0 +1,40 @@
+# LEEWAY HEADER — DO NOT REMOVE
+# REGION: LEEWAY.DEVICE.BRIDGE.CI.GOVERNANCE
+# TAG: LEEWAY-DEVICE-BRIDGE-GOVERNANCE-CHECK-V1
+# WHO: LeeWay Industries
+# WHAT: Emit the required governance status check for pull requests and main.
+# WHEN: 2026-12-11
+# WHERE: .github/workflows/governance.yml
+# WHY: The main ruleset requires a check named governance before merge.
+# HOW: Run bounded source integrity, React promotion, and package-hold tests.
+# AUTHORITY: Source CI only; no approval, signature, Veritas, receipt or release authority.
+# LICENSE: MIT
+name: Governance
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  governance:
+    name: governance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Run governed source checks
+        run: |
+          node --test \
+            tests/console-ui-promotion.test.mjs \
+            tests/universal-release-source.test.mjs \
+            tests/apple-native-package-contract.test.mjs \
+            tests/universal-device-package-release.test.mjs
