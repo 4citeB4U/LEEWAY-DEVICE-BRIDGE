@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "1.0.0",
+  "evidenceId": "LDB-WINDOWS-DEVICE-APPS-LAUNCH-SOURCE-CI-20261211",
+  "recordClass": "ENGINEERING_SOURCE_CI_EVIDENCE",
+  "createdAt": "2026-12-11T13:54:06Z",
+  "authority": "4citeB4U/LEEWAY-DEVICE-BRIDGE",
+  "status": "SOURCE_CI_VERIFIED_PRODUCTION_BLOCKED",
+  "source": {
+    "repository": "https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE",
+    "branch": "fix/windows-device-app-launch-20261211",
+    "pullRequest": 156,
+    "pullRequestUrl": "https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE/pull/156",
+    "draft": true,
+    "baseCommit": "d6e81eb304290f911c03915a268ba16e7e918180",
+    "testedCommit": "a3dec26d5b225fdbdc2a40993ae5c07ed7de8ad9",
+    "testedCommitParent": "d6e81eb304290f911c03915a268ba16e7e918180",
+    "changedFiles": [
+      {
+        "path": "apps/desktop/adapter.mjs",
+        "sha256": "6BCEF6A082D1B8BA59389C262766184705C9CF7A10F7DCEE9B049CBBAD229D48"
+      },
+      {
+        "path": "tests/mcp/desktop-process-execution.test.mjs",
+        "sha256": "D0D58881CAB80CBCAD2040CD1070CE3CAD1A7F8C34413CF2A0ADD91B00434592"
+      }
+    ]
+  },
+  "investigation": {
+    "expected": "The existing device.apps.launch protocol capability is discovered and dispatched by the Windows DesktopAdapter only.",
+    "observed": "The protocol defined device.apps.launch, but Windows DesktopAdapter discovery and dispatch were missing.",
+    "failureBoundary": "Windows adapter capability discovery and execution; no protocol schema or Runtime HTTP behavior change.",
+    "smallestRepair": "Add Windows-only capability discovery and bounded package-identity validation, installed app resolution, launch, and process verification; add focused regression coverage.",
+    "scopeExclusions": [
+      "No protocol/schema changes",
+      "No other platform adapter changes",
+      "No general shell capability",
+      "No public deployment or production credentials",
+      "No live Device Bridge or physical device operation"
+    ]
+  },
+  "localValidation": {
+    "initialFailure": {
+      "command": "node --test tests\\mcp\\desktop-process-execution.test.mjs tests\\mcp\\windows-ui-composer-contract.test.mjs",
+      "result": "FAILED_BEFORE_TEST_EXECUTION",
+      "cause": "Local dependency zod was missing."
+    },
+    "dependencyRecovery": {
+      "command": "npm ci",
+      "result": "COMPLETED",
+      "notes": "Restored locked dependencies. Reported three dependency advisories (moderate, high, critical); no audit remediation or manifest changes."
+    },
+    "checks": [
+      {
+        "command": "node --check apps\\desktop\\adapter.mjs",
+        "result": "PASS"
+      },
+      {
+        "command": "node --test tests\\mcp\\desktop-process-execution.test.mjs tests\\mcp\\windows-ui-composer-contract.test.mjs",
+        "result": "PASS",
+        "passed": 14,
+        "failed": 0
+      },
+      {
+        "command": "git diff --check",
+        "result": "PASS"
+      }
+    ]
+  },
+  "githubCI": {
+    "workflow": "Portable protocol and MCP",
+    "workflowFile": ".github/workflows/protocol-mcp.yml",
+    "runId": 48796498571,
+    "runUrl": "https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE/actions/runs/48796498571",
+    "event": "workflow_dispatch",
+    "headSha": "a3dec26d5b225fdbdc2a40993ae5c07ed7de8ad9",
+    "status": "completed",
+    "conclusion": "success",
+    "completedAt": "2026-12-11T13:54:06Z",
+    "jobs": [
+      {
+        "jobId": 150022938166,
+        "platform": "ubuntu-latest",
+        "conclusion": "success"
+      },
+      {
+        "jobId": 150022938089,
+        "platform": "windows-latest",
+        "conclusion": "success"
+      },
+      {
+        "jobId": 150022937587,
+        "platform": "macos-latest",
+        "conclusion": "success"
+      }
+    ],
+    "stepsPassedPerJob": [
+      "npm ci --ignore-scripts",
+      "npm run test:mcp",
+      "Qualify bound Vision provider and fail-closed capability disclosure",
+      "npm run test:cli",
+      "Verify independent trusted-composition startup regression"
+    ],
+    "warnings": [
+      "actions/checkout@v4 and actions/setup-node@v4 target deprecated Node.js 20 and were forced to Node.js 24."
+    ],
+    "pullRequestChecks": "No checks reported by gh pr checks after the manual workflow run; workflow success is not an attached PR check or review approval."
+  },
+  "engineeringLoop": {
+    "INVESTIGATE": "EVIDENCED",
+    "DIAGNOSE": "EVIDENCED",
+    "PLAN": "EVIDENCED",
+    "IMPLEMENT": "EVIDENCED",
+    "TEST": "PASS_LOCAL_AND_CI",
+    "VALIDATE": "PASS_SOURCE_CI_ONLY",
+    "REPAIR": "ENVIRONMENT_RESTORED_NPM_CI; NO_SOURCE_REPAIR",
+    "RETEST": "PASS_LOCAL_14_OF_14",
+    "VERIFY": "SOURCE_CI_VERIFIED; RELEASE_GATES_OPEN",
+    "EVIDENCE": "THIS_RECORD_AND_MARKDOWN_COMPANION",
+    "CHECKPOINT": "DRAFT_PR_156; UNMERGED",
+    "CONTINUE": "RECONCILE_PR_127_OVERLAP; THEN_OBTAIN_PR_ATTACHED_CHECKS_AND_REVIEW"
+  },
+  "formula": {
+    "evaluatorState": "UNEXPOSED",
+    "healthResult": "fetch failed",
+    "executionState": "NOT_EXECUTED",
+    "taskEvaluation": false
+  },
+  "runtimeAndAcceptance": {
+    "deviceBridgeRuntime": "NOT_EXECUTED",
+    "physicalDevice": "NOT_EXECUTED",
+    "historicalNotepadEvidence": "Prior local checkpoint only; not repeated and not bound here to a canonical receipt for testedCommit.",
+    "veritas": "NOT_RUN",
+    "canonicalReceipt": "NOT_CREATED",
+    "learningLedger": "NOT_UPDATED",
+    "mainMerge": "NOT_PERFORMED",
+    "deployment": "NOT_PERFORMED",
+    "productionAcceptance": "NOT_ESTABLISHED"
+  },
+  "releaseGates": {
+    "pr127": {
+      "state": "OPEN_OVERLAP",
+      "note": "Open PR #127 modifies apps/desktop/adapter.mjs; reconcile before merge."
+    },
+    "issue109": {
+      "state": "OPEN",
+      "url": "https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE/issues/109",
+      "note": "Broader Runtime-to-Bridge HTTP 502 and physical qualification remain unresolved."
+    }
+  },
+  "rollback": "Review and revert only tested source commit a3dec26d5b225fdbdc2a40993ae5c07ed7de8ad9 on the feature branch; resolve conflicts if PR #127 has been integrated. Do not reset shared history or change main.",
+  "nextGate": "Reconcile the adapter overlap with PR #127; then obtain exact-head PR-attached checks and review before any merge decision. Production acceptance requires separate authorized runtime/device, Veritas, and canonical receipt evidence.",
+  "canonicalReceiptCreated": false,
+  "learningLedgerUpdated": false
+}
