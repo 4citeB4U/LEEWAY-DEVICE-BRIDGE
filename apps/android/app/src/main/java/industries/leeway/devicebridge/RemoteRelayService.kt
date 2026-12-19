@@ -23,6 +23,7 @@ import okhttp3.WebSocketListener
 import org.json.JSONObject
 import java.io.IOException
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.TimeUnit
 import kotlin.math.min
 
@@ -37,10 +38,42 @@ class RemoteRelayService : Service() {
     @Volatile private var connecting = false
     private var reconnectDelayMs = 1_000L
     private val seenCommandIds = Collections.synchronizedSet(mutableSetOf<String>())
+    private val networkDiscoveryInFlight = AtomicBoolean(false)
+    private val networkDiscoveryExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "leeway-network-discovery").apply { isDaemon = true }
+    }
     private val workstationKeeperTick = object : Runnable {
         override fun run() {
             WorkstationKeeper.ensure(this@RemoteRelayService)
             handler.postDelayed(this, WORKSTATION_KEEPER_INTERVAL_MS)
+        }
+    }
+    private val networkDiscoveryTick = object : Runnable {
+        override fun run() {
+            if (!RemoteRelayState.enabled(this@RemoteRelayService)) return
+            if (networkDiscoveryInFlight.compareAndSet(false, true)) {
+                runCatching {
+                    networkDiscoveryExecutor.execute {
+                        try {
+                            val snapshot = NetworkDiscoveryProvider.discover(this@RemoteRelayService, automatic = true)
+                            ReceiptStore.record(
+                                this@RemoteRelayService,
+                                NetworkDiscoveryProvider.CAPABILITY,
+                                if (snapshot.optString("scanStatus") == "COMPLETE") "OBSERVED" else "DEGRADED",
+                                "automatic ssdp=${snapshot.optInt("ssdpDeviceCount")} dnsSd=${snapshot.optInt("dnsSdServiceCount")}"
+                            )
+                        } catch (_: Exception) {
+                            ReceiptStore.record(this@RemoteRelayService, NetworkDiscoveryProvider.CAPABILITY, "DEGRADED", "automatic scan failed")
+                        } finally {
+                            networkDiscoveryInFlight.set(false)
+                        }
+                    }
+                }.onFailure {
+                    networkDiscoveryInFlight.set(false)
+                    ReceiptStore.record(this@RemoteRelayService, NetworkDiscoveryProvider.CAPABILITY, "DEGRADED", "automatic scan could not start")
+                }
+            }
+            handler.postDelayed(this, NETWORK_DISCOVERY_INTERVAL_MS)
         }
     }
 
@@ -57,6 +90,7 @@ class RemoteRelayService : Service() {
             workstation.optString("state")
         )
         handler.postDelayed(workstationKeeperTick, WORKSTATION_KEEPER_INTERVAL_MS)
+        handler.post(networkDiscoveryTick)
         FloatingAgentLeeOverlay.attach(this)
         connect()
     }
@@ -75,6 +109,7 @@ class RemoteRelayService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        networkDiscoveryExecutor.shutdownNow()
         webSocket?.close(1000, "service stopped")
         webSocket = null
         connecting = false
@@ -310,6 +345,7 @@ class RemoteRelayService : Service() {
         private const val CHANNEL_ID = "leeway_remote_bridge"
         private const val NOTIFICATION_ID = 5323
         private const val WORKSTATION_KEEPER_INTERVAL_MS = 30_000L
+        private const val NETWORK_DISCOVERY_INTERVAL_MS = 5 * 60_000L
 
         fun start(context: Context) {
             RemoteRelayState.setEnabled(context, true)

@@ -1,0 +1,110 @@
+{
+  "recordType": "SCOPED_ENGINEERING_SOURCE_EVIDENCE",
+  "recordId": "device-bridge-no-target-and-android-lan-autodiscovery-2026-12-11",
+  "recordedAt": "2026-12-11T08:42:30-06:00",
+  "repository": "4citeB4U/LEEWAY-DEVICE-BRIDGE",
+  "branch": "fix/no-device-control-plane-20261211",
+  "pullRequest": {
+    "number": 157,
+    "state": "OPEN",
+    "draft": true,
+    "mergeState": "BLOCKED",
+    "url": "https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE/pull/157"
+  },
+  "source": {
+    "commit": "fd09e30d30409703437a967e72baf6bf06dd17b2",
+    "previousNoTargetCommit": "02a9f9f762b36afcf18a27a1bd83cd6ad8c72d25"
+  },
+  "expected": "Empty target registry does not take the control plane offline; while the owner-enabled Android relay service runs, supported local LAN services are scanned every five minutes and remain untrusted observations.",
+  "implemented": [
+    "MCP bridge_devices reports online control-plane availability with no enrolled target.",
+    "MCP bridge_capabilities distinguishes DEVICE_NOT_CONFIGURED from a real DISCOVERY_FAILED.",
+    "Existing Android SSDP and selected DNS-SD provider is scheduled every five minutes by RemoteRelayService.",
+    "Latest network scan status is persisted and returned through existing authenticated GET /providers/network."
+  ],
+  "trustBoundary": {
+    "observationOnly": true,
+    "verified": false,
+    "trustState": "UNTRUSTED_OBSERVATIONS_ONLY",
+    "automaticEnrollment": false,
+    "automaticPairing": false,
+    "physicalExecutionGranted": false,
+    "passportAndC3Changed": false
+  },
+  "discoveryScope": {
+    "host": "Android app while owner-enabled RemoteRelayService is running",
+    "intervalMs": 300000,
+    "protocols": ["SSDP M-SEARCH", "DNS-SD / NSD"],
+    "serviceTypes": ["_home-assistant._tcp.", "_http._tcp.", "_googlecast._tcp.", "_airplay._tcp."],
+    "universalDiscovery": false,
+    "realNetworkValidation": "NOT_PERFORMED"
+  },
+  "tests": [
+    {
+      "command": "node tests/network-discovery-provider-source.test.mjs",
+      "result": "PASS",
+      "passed": 1,
+      "failed": 0,
+      "scope": "Source contract only"
+    },
+    {
+      "command": "npm run test:mcp",
+      "result": "PASS",
+      "passed": 185,
+      "failed": 0,
+      "scope": "Local MCP unit/integration suite including empty-registry real stdio process"
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    },
+    {
+      "command": "gradle --no-daemon testDebugUnitTest assembleDebug",
+      "result": "BLOCKED",
+      "reason": "Local Android SDK location not configured; build stopped before task resolution."
+    }
+  ],
+  "workflows": [
+    {
+      "name": "Android Build",
+      "runId": 48804896917,
+      "headSha": "fd09e30d30409703437a967e72baf6bf06dd17b2",
+      "result": "SUCCESS",
+      "testDebugUnitTest": "PASS",
+      "assembleDebug": "PASS",
+      "apkBytes": 66462262,
+      "apkSha256": "574a84100dc5da0e076e8ac356191910f3ca3661426235cc825e8d368ccfaa39",
+      "artifactId": 16533981546,
+      "publicPublishStep": "SKIPPED_DEBUG_PUBLICATION_HOLD_OWNER_SIGNED_RELEASE_REQUIRED",
+      "url": "https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE/actions/runs/48804896917"
+    },
+    {
+      "name": "Portable protocol and MCP",
+      "runId": 48804960504,
+      "headSha": "fd09e30d30409703437a967e72baf6bf06dd17b2",
+      "result": "SUCCESS",
+      "platforms": ["ubuntu-latest", "windows-latest", "macos-latest"],
+      "url": "https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE/actions/runs/48804960504"
+    },
+    {
+      "name": "Portable protocol and MCP",
+      "runId": 48803718275,
+      "headSha": "02a9f9f762b36afcf18a27a1bd83cd6ad8c72d25",
+      "resultAtRecordTime": "SUCCESS",
+      "url": "https://github.com/4citeB4U/LEEWAY-DEVICE-BRIDGE/actions/runs/48803718275",
+      "scope": "Earlier no-target MCP source before Android discovery commit"
+    }
+  ],
+  "releaseState": {
+    "pushedToBranch": true,
+    "mergedToMain": false,
+    "deployed": false,
+    "installedOnDevice": false,
+    "physicalTargetQualified": false
+  },
+  "formula": "NOT_RUN",
+  "veritas": "NOT_RUN",
+  "canonicalReceipt": "RECEIPT NOT CREATED",
+  "learningLedger": "LEDGER NOT UPDATED",
+  "nextAction": "Obtain required review and use the existing approved Android release/install path; then read /providers/network from the live host and verify recurring scans across a service restart."
+}
