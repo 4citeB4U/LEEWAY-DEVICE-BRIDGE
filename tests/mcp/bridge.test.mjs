@@ -31,7 +31,10 @@ test('real SDK stdio tools/list and tools/call fail-closed without canonical C3 
   assert.equal(contract.contractId, 'LEEWAY_DEVICE_BRIDGE_AGENT_OPERATING_CONTRACT');
   assert.equal(contract.version, '1.2.0');
   assert.match(contract.contract, /GATE 0 — AGENT LEE VOICE IS MANDATORY/);
-  assert.match(contract.contract, /GATE0_RESPONSE_FAIL/);
+  assert.match(contract.contract, /GATE0_RESPONSE_REPAIR_REQUIRED/);
+  assert.match(contract.contract, /Response quality never owns execution authority/);
+  const retiredResponseToken=['GATE0','RESPONSE','FAIL'].join('_');
+  assert.doesNotMatch(contract.contract, new RegExp(retiredResponseToken));
   assert.match(contract.contract, /4citeB4U\/LeeWay-Standards/);
   assert.match(contract.contract, /4citeB4U\/LeeWay-Engineering/);
   assert.match(contract.contract, /4citeB4U\/Receipt-Authority/);
