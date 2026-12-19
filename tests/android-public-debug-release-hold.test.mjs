@@ -12,7 +12,8 @@ LICENSE=Existing repository terms.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-const workflow=readFileSync(new URL("../.github/workflows/android-build.yml",import.meta.url),"utf8");
+const workflow=readFileSync(new URL("../.github/workflows/android-build.yml",import.meta.url),"utf8")
+ .replace(/\r\n/g,"\n");
 test("debug APK continues to build and produce private workflow artifact",()=>{
  assert.match(workflow,/assembleDebug/);
  assert.match(workflow,/actions\/upload-artifact@v4/);
